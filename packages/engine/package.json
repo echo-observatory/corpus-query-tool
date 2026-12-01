@@ -20,5 +20,8 @@
       "default": "./dist/corpus-query-tool-engine.cjs.js"
     },
     "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@std/csv": "npm:@jsr/std__csv@^1.0.6"
   }
 }

@@ -42,6 +42,8 @@ inferred actors and the claim map.
 - Monorepo with npm workspaces and Lerna.
 - Libraries are built with preconstruct. The GUI is built with Vite.
 - Mode A and Mode B binaries are built with Node SEA.
+- Tests run with Vitest. They live in a `__tests__` folder next to the code
+  they test, as `*.spec.ts` files. Test helpers go in the same folder.
 
 ## Local use
 

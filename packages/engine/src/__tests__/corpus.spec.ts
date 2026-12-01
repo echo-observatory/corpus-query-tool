@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+
+import { loadCorpus } from "../corpus";
+import { hostOf } from "./utils";
+
+const ACTORS = "id,name,kind\nactor-1,Alice,person\nactor-2,Acme,\n";
+
+describe("loadCorpus", () => {
+  it("loads claims with their actor, and null for missing values", async () => {
+    const claims = "id,actor,text,from,to\nclaim-1,actor-1,First.,2020-01-01,2020-01-10\nclaim-2,actor-2,Second.,,\n";
+    const corpus = await loadCorpus(hostOf({ "data/actors.csv": ACTORS, "data/claims.csv": claims }));
+    expect(corpus.claims).toEqual([
+      {
+        id: "claim-1",
+        actor: { id: "actor-1", name: "Alice", kind: "person" },
+        text: "First.",
+        from: "2020-01-01",
+        to: "2020-01-10",
+      },
+      {
+        id: "claim-2",
+        actor: { id: "actor-2", name: "Acme", kind: null },
+        text: "Second.",
+        from: null,
+        to: null,
+      },
+    ]);
+  });
+
+  it("fails on a claim with an unknown actor", async () => {
+    const claims = "id,actor,text,from,to\nclaim-1,nobody,Text.,,\n";
+    await expect(loadCorpus(hostOf({ "data/actors.csv": ACTORS, "data/claims.csv": claims }))).rejects.toThrow(
+      'Claim "claim-1" has an unknown actor "nobody".',
+    );
+  });
+});

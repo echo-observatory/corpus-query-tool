@@ -1,7 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2022"],
+    // WebWorker fits well for core compatible both with the browser and Node.
+    // It's basically the Web APIs browsers and Node share, without the DOM.
+    "lib": ["ES2022", "WebWorker"],
     "types": []
   },
   "include": ["src"]
