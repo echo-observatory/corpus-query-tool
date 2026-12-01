@@ -1,4 +1,4 @@
-import type { Engine, Manifest } from "@corpus-query-tool/engine";
+import type { Engine, Manifest } from "@corpus-query-tool/engine-api";
 
 // A release, ready to serve: from Mode A's embedded folder, or Mode B's cache.
 export interface LoadedRelease {

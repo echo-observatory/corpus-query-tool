@@ -1,5 +1,4 @@
-// Helpers for tests.
-import type { EngineHost } from "../index";
+import type { EngineHost } from "@corpus-query-tool/engine-api";
 
 // Streams the UTF-8 bytes of a text, in chunks of chunkSize bytes.
 export function streamOf(text: string, chunkSize = 1024): ReadableStream<Uint8Array<ArrayBuffer>> {
@@ -17,7 +16,12 @@ export function streamOf(text: string, chunkSize = 1024): ReadableStream<Uint8Ar
 // A host serving the given files, as texts keyed by path.
 export function hostOf(files: Record<string, string>): EngineHost {
   return {
-    manifest: { format_version: "1", corpus: "test", name: "Test", version: "1", files: [], release_hash: "hash" },
+    manifest: {
+      engine_api_version: "0.0.0",
+      corpus: { id: "test", name: "Test", version: "1" },
+      files: [],
+      release_hash: "hash",
+    },
     readFile: async (path) => streamOf(files[path]),
   };
 }

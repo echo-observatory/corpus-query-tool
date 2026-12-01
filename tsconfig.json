@@ -2,6 +2,7 @@
   "extends": "./tsconfig.base.json",
   "files": [],
   "references": [
+    { "path": "./packages/engine-api" },
     { "path": "./packages/engine" },
     { "path": "./packages/gui" },
     { "path": "./packages/server" },

@@ -8,6 +8,7 @@ Check each item. If one fails, fix it or say so before committing.
 - [ ] The message follows `[scope] Third-person verb + description`, with no agent attribution.
 - [ ] Nothing staged looks like a secret, a `.env` file or raw data.
 - [ ] `README.md` is still accurate (purpose, inputs, outputs, setup and commands) and updated in the same commit if the change affects it.
+- [ ] If `packages/engine-api` changed, its next version follows semver: minor for additions, major for anything else.
 - [ ] If the repo's role, inputs or outputs changed, its line in the `pipeline` README is updated (a separate PR in that repo).
 - [ ] The code runs, or the existing tests pass.
 

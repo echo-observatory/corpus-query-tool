@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // WebWorker: the Web APIs browsers and Node share, without the DOM.
+    "lib": ["ES2022", "WebWorker"],
+    "types": []
+  },
+  "include": ["src"]
+}

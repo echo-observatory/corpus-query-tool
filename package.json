@@ -36,6 +36,7 @@
   },
   "preconstruct": {
     "packages": [
+      "packages/engine-api",
       "packages/engine",
       "packages/server",
       "packages/builder"

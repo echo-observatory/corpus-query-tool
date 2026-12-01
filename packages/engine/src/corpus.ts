@@ -1,5 +1,6 @@
+import type { EngineHost } from "@corpus-query-tool/engine-api";
+
 import { parseCsv } from "./csv";
-import type { EngineHost } from "./index";
 
 export interface Actor {
   id: string;

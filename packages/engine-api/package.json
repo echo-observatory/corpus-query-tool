@@ -1,0 +1,24 @@
+{
+  "name": "@corpus-query-tool/engine-api",
+  "version": "0.0.0",
+  "description": "Stable API between engines and the programs that run them",
+  "main": "dist/corpus-query-tool-engine-api.cjs.js",
+  "module": "dist/corpus-query-tool-engine-api.esm.js",
+  "files": [
+    "/dist"
+  ],
+  "sideEffects": false,
+  "preconstruct": {
+    "entrypoints": [
+      "index.ts"
+    ]
+  },
+  "exports": {
+    ".": {
+      "module": "./dist/corpus-query-tool-engine-api.esm.js",
+      "import": "./dist/corpus-query-tool-engine-api.cjs.mjs",
+      "default": "./dist/corpus-query-tool-engine-api.cjs.js"
+    },
+    "./package.json": "./package.json"
+  }
+}

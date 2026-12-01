@@ -21,6 +21,7 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "@corpus-query-tool/engine": "0.0.0"
+    "@corpus-query-tool/engine": "0.0.0",
+    "@corpus-query-tool/engine-api": "0.0.0"
   }
 }
