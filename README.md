@@ -1,16 +1,54 @@
-# repo-name
+# Corpus Query Tool
 
-TODO: one or two sentences on the purpose of this repo and where it sits in the pipeline.
-See the `pipeline` repo for how the components fit together.
+Explore a research corpus of claims, as a human or through an AI agent.
+
+Each corpus is built into a release. A release can be queried:
+
+- by an AI agent, through MCP tools (Mode A or Mode B);
+- by a human, in a web GUI that shows each query and its result on a map.
+
+Every agent result comes with a link to the same result in the GUI, so humans
+can check what the agent saw.
 
 ## Inputs
 
-TODO: what this repo takes in, and in what form. Link the schema or API spec where one exists.
+A corpus snapshot bundle (https://github.com/echo-observatory/obs-corpus-snapshot),
+as a zip or a folder, with the `claim_map` resource that `docs-to-map` adds.
+The builder only reads `datapackage.json` and three tables: inferred claims,
+inferred actors and the claim map.
 
 ## Outputs
 
-TODO: what this repo produces, and in what form. Link the schema or API spec where one exists.
+- A release: a static folder with the GUI, the engine and the data. It works
+  wherever it is hosted.
+- Mode A binaries, one per OS, that embed a release and run it as an MCP
+  server.
+- A Mode B binary, that downloads a release from some public URL and runs it as
+  an MCP server.
 
-## Setup
+## Packages
 
-TODO: how to install, configure, run and test.
+- `packages/engine`: answers queries. Pure logic, no IO. Shared by all other
+  packages.
+- `packages/gui`: the web GUI. Shows one query and its result.
+- `packages/server`: the MCP server and local web server, for Mode A and
+  Mode B.
+- `packages/builder`: builds a release (and Mode A binaries) from a corpus
+  snapshot.
+
+## Stack
+
+- TypeScript everywhere.
+- Monorepo with npm workspaces and Lerna.
+- Libraries are built with preconstruct. The GUI is built with Vite.
+- Mode A and Mode B binaries are built with Node SEA.
+
+## Local use
+
+```sh
+npm install    # also runs "preconstruct dev", to link packages to their sources
+npm start      # runs the GUI in dev mode
+npm run build  # builds libraries and the GUI
+npm test       # runs tests
+npm run lint   # lints the code
+```

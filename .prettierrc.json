@@ -1,0 +1,9 @@
+{
+  "trailingComma": "all",
+  "printWidth": 120,
+  "importOrder": ["<THIRD_PARTY_MODULES>", "^@corpus-query-tool/", "^[./]"],
+  "importOrderSeparation": true,
+  "importOrderSortSpecifiers": true,
+  "importOrderGroupNamespaceSpecifiers": true,
+  "plugins": ["@trivago/prettier-plugin-sort-imports"]
+}

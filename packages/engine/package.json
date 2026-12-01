@@ -1,0 +1,24 @@
+{
+  "name": "@corpus-query-tool/engine",
+  "version": "0.0.0",
+  "description": "Answers corpus queries. Pure logic: no IO, no dependency.",
+  "main": "dist/corpus-query-tool-engine.cjs.js",
+  "module": "dist/corpus-query-tool-engine.esm.js",
+  "files": [
+    "/dist"
+  ],
+  "sideEffects": false,
+  "preconstruct": {
+    "entrypoints": [
+      "index.ts"
+    ]
+  },
+  "exports": {
+    ".": {
+      "module": "./dist/corpus-query-tool-engine.esm.js",
+      "import": "./dist/corpus-query-tool-engine.cjs.mjs",
+      "default": "./dist/corpus-query-tool-engine.cjs.js"
+    },
+    "./package.json": "./package.json"
+  }
+}

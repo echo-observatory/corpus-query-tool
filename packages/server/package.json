@@ -1,0 +1,26 @@
+{
+  "name": "@corpus-query-tool/server",
+  "version": "0.0.0",
+  "description": "MCP shell and local web server for Mode A and Mode B",
+  "main": "dist/corpus-query-tool-server.cjs.js",
+  "module": "dist/corpus-query-tool-server.esm.js",
+  "files": [
+    "/dist"
+  ],
+  "preconstruct": {
+    "entrypoints": [
+      "index.ts"
+    ]
+  },
+  "exports": {
+    ".": {
+      "module": "./dist/corpus-query-tool-server.esm.js",
+      "import": "./dist/corpus-query-tool-server.cjs.mjs",
+      "default": "./dist/corpus-query-tool-server.cjs.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@corpus-query-tool/engine": "0.0.0"
+  }
+}

@@ -12,3 +12,19 @@ venv/
 
 # OS
 .DS_Store
+
+# Dependencies and build outputs
+node_modules
+dist
+build
+*.tgz
+*.log
+
+# Editors
+.idea
+.vscode
+
+# Local files
+CLAUDE.local.md
+resources
+specs
