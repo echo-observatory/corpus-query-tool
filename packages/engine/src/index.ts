@@ -1,13 +1,50 @@
-import type { Engine, EngineHost } from "@corpus-query-tool/engine-api";
+import type { Engine, EngineHost, Query } from "@corpus-query-tool/engine-api";
 
 import { loadCorpus } from "./corpus";
+import { TOOLS, type ToolName, type ToolQuery, type ToolResponse, isToolName } from "./tools";
 
-export async function createEngine(host: EngineHost): Promise<Engine> {
-  // TODO: Pass the corpus to the tools
-  await loadCorpus(host);
+export { isResultOf } from "./tools";
+export type { ToolInput, ToolName, ToolParams, ToolQuery, ToolResponse, ToolResult } from "./tools";
+
+/**
+ * The engine of this release, typed with its own tools. Programs that embed
+ * this release (the GUI, Mode A) use it. For the stable type that works with
+ * any release, see Engine in engine-api.
+ */
+export interface ReleaseEngine extends Engine {
+  /**
+   * Runs a query written in code: its params and its response are typed for
+   * its tool.
+   */
+  run<N extends ToolName>(query: ToolQuery<N>): Promise<ToolResponse<N>>;
+
+  /**
+   * Runs any query, for instance from a link or an MCP call. It is validated
+   * at runtime, and its response is typed as a response of any tool.
+   */
+  runAny(query: Query): Promise<ToolResponse<ToolName>>;
+}
+
+export async function createEngine(host: EngineHost): Promise<ReleaseEngine> {
+  const corpus = await loadCorpus(host);
+
+  async function runAny(query: Query): Promise<ToolResponse<ToolName>> {
+    if (!isToolName(query.tool)) {
+      const names = Object.keys(TOOLS).join(", ");
+      return { ok: false, query, error: `Unknown tool "${query.tool}". Available tools: ${names}.` };
+    }
+    return TOOLS[query.tool].run(corpus, query.params);
+  }
+
+  function run<N extends ToolName>(query: ToolQuery<N>): Promise<ToolResponse<N>> {
+    // Sound: the tool N answers with a ToolResponse<N>, but TypeScript cannot
+    // follow N through the TOOLS lookup.
+    return runAny(query) as Promise<ToolResponse<N>>;
+  }
 
   return {
-    describe: () => [],
-    run: async (query) => ({ ok: false, query, error: `Unknown tool "${query.tool}".` }),
+    describe: () => Object.values(TOOLS).map((tool) => tool.definition),
+    run,
+    runAny,
   };
 }

@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@corpus-query-tool/engine-api": "0.0.0",
-    "@std/csv": "npm:@jsr/std__csv@^1.0.6"
+    "@std/csv": "npm:@jsr/std__csv@^1.0.6",
+    "zod": "^4.6.7"
   }
 }

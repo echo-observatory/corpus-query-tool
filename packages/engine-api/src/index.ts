@@ -36,7 +36,8 @@ export interface EngineHost {
 /**
  * Any engine, from any release: the stable type that servers use to run
  * releases built years apart. Tool names and params are only known at
- * runtime, so queries and results are loosely typed.
+ * runtime, so queries and results are loosely typed. For the typed engine of
+ * one release, see ReleaseEngine in the engine package.
  */
 export interface Engine {
   describe(): ToolDefinition[];
