@@ -51,11 +51,13 @@ inferred actors and the claim map.
 ## Local use
 
 ```sh
-npm install    # also runs "preconstruct dev", to link packages to their sources
-npm start      # runs the GUI in dev mode
-npm run build  # builds libraries and the GUI
-npm test       # runs tests
-npm run lint   # lints the code
+npm install     # also runs "preconstruct dev", to link packages to their sources
+npm run dev     # runs the MCP server in dev mode (see below)
+npm run inspect # opens MCP Inspector on the dev MCP server
+npm start       # runs the GUI in dev mode
+npm run build   # builds libraries and the GUI
+npm test        # runs tests
+npm run lint    # lints the code
 ```
 
 To build a release from a corpus snapshot (zip or folder):
@@ -65,5 +67,42 @@ npm run build-release -- <snapshot> <release folder>
 ```
 
 It refuses a release folder that is not empty. Add `--force` to replace it.
-
 For now, it only writes the release data (`data/`).
+
+## Development
+
+### Example corpus
+
+`examples/wikinews-tech-500/` is a corpus snapshot of 500 Wikinews
+technology articles. Its data is public. It only holds the files the builder
+reads, so its `datapackage.json` lists resources that are not there.
+
+### Dev mode
+
+`npm run dev` runs two processes:
+
+- `builder` builds the example corpus into `.dev/release`, and builds it
+  again when `packages/builder/src` or `examples/wikinews-tech-500` change.
+- `server` serves `.dev/release` over MCP, at
+  `http://127.0.0.1:7300/mcp`. It restarts when the server, engine or
+  `engine-api` sources change, or when a new release is built.
+
+In dev mode, MCP runs over HTTP, so the server runs on its own and any MCP
+client can reach it with one URL. Mode A and Mode B use STDIO instead: the
+AI app starts them. Tools give the same results in both.
+
+### Connecting an MCP client
+
+Run `npm run dev` first, then use one of:
+
+- MCP Inspector, to call tools by hand, without an LLM: `npm run inspect`.
+- Claude Code: `claude mcp add --transport http corpus-dev http://127.0.0.1:7300/mcp`.
+- Jan: Settings > MCP Servers > "+ Add MCP Server", with the `HTTP`
+  transport and the URL above. The model needs tool calling enabled.
+- LM Studio: add `"corpus-dev": { "url": "http://127.0.0.1:7300/mcp" }` to
+  the `mcpServers` of `~/.lmstudio/mcp.json`.
+
+Claude Desktop only runs STDIO servers. To use it, run a release with the
+`mode-a` CLI, from the sources: set the command to `node`, with the absolute
+paths of `packages/server/bin/mode-a.js` and of a release folder (such as
+`.dev/release`) as arguments.
