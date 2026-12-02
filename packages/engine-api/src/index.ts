@@ -4,6 +4,8 @@
  * removing, renaming or changing anything is a major version.
  */
 
+export { decodeLink, encodeLink, type Link } from "./links";
+
 export interface Manifest {
   // The version of this package the release was built with.
   engine_api_version: string;
