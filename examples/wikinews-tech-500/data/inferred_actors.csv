@@ -1,0 +1,629 @@
+id,canonical_name,kind
+actor-1,a Dell general manager,person
+actor-2,a Michigan student,person
+actor-3,A spokesperson for Camelot,person
+actor-4,A spokesperson for Google,person
+actor-5,activist groups,organisation
+actor-6,Ada Initiative,organisation
+actor-7,Adam Gartenberg,person
+actor-8,Adam Shaw,person
+actor-9,Adobe Systems,organisation
+actor-10,Adrian Ailes,person
+actor-11,Adrian Kingsley-Hughes,person
+actor-12,Alan Eustace,person
+actor-13,Alastair MacGibbon,person
+actor-14,Albania's Interior Ministry,organisation
+actor-15,Alex Dudley,person
+actor-16,Alex Jacob,person
+actor-17,Alex Tew,person
+actor-18,Alfredo Robledo,person
+actor-19,Alia Salem,person
+actor-20,Alliance of Motion Picture and Television Producers,organisation
+actor-21,Allison Southwick,person
+actor-22,AM,organisation
+actor-23,Amanda Michel,person
+actor-24,Amazon,organisation
+actor-25,Amazon.com,organisation
+actor-26,Amit,person
+actor-27,Amnesty International,organisation
+actor-28,Amtsgericht Berlin-Charlottenburg,organisation
+actor-29,Amy Kudwa,person
+actor-30,an anonymous individual,person
+actor-31,Analysts,organisation
+actor-32,Andrej Preston,person
+actor-33,Andrew Griffith,person
+actor-34,Andrew Lih,person
+actor-35,Andrew Solonikov,person
+actor-36,Andy Green,person
+actor-37,Angus MacNeil,person
+actor-38,Anime North,organisation
+actor-39,Another student,person
+actor-40,Anssi Vanjoki,person
+actor-41,anti-virus organisations,organisation
+actor-42,Apple,organisation
+actor-43,Apple Computer,organisation
+actor-44,Apple Computers,organisation
+actor-45,Apple Corps,organisation
+actor-46,Apple Inc.,organisation
+actor-47,Apple's SEC 10-K,
+actor-48,Ari Schwartz,person
+actor-49,Art Brodsky,person
+actor-50,Art Levinson,person
+actor-51,Associated Press,organisation
+actor-52,Association of American Publishers,organisation
+actor-53,Association of Mountain Cleaners,organisation
+actor-54,AT&T,organisation
+actor-55,Atari Australia,organisation
+actor-56,Atlantic Lottery Corporation,organisation
+actor-57,Attorney General,person
+actor-58,Australian Federal Police,organisation
+actor-59,Barry Burd,person
+actor-60,Battle for Wesnoth,
+actor-61,Becky Hogge,person
+actor-62,Ben Schachter,person
+actor-63,Ben Scott,person
+actor-64,Ben Wood,person
+actor-65,Bill Gates,person
+actor-66,Binali Yıldırım,person
+actor-67,Black Duck Software,organisation
+actor-68,BleepingComputer,organisation
+actor-69,Bloomberg L.P.,organisation
+actor-70,Bluebox Avionics,organisation
+actor-71,Bob Cameron,person
+actor-72,Boonsrang Niempradit,person
+actor-73,Boris Johnson,person
+actor-74,Bostonist,organisation
+actor-75,Brad Greenspan,person
+actor-76,Brad Smith,person
+actor-77,Bradley Manning,person
+actor-78,Brett Conrad,person
+actor-79,Brian Stelter,person
+actor-80,British Educational Communications and Technology Agency (BECTA),organisation
+actor-81,Bruce Buchanan,person
+actor-82,Bruce Schneier,person
+actor-83,Bruce Sewell,person
+actor-84,BT,organisation
+actor-85,BT Global Services,organisation
+actor-86,Bungie Studios,organisation
+actor-87,Burger King,organisation
+actor-88,Bush Administration,organisation
+actor-89,Business Software Alliance,organisation
+actor-90,Byrd,person
+actor-91,Camelot Group,organisation
+actor-92,Carla G. Munroy,person
+actor-93,Carol Lombardini,person
+actor-94,CBC,organisation
+actor-95,Certa,organisation
+actor-96,Charles Arthur,person
+actor-97,Charles J. Kelly,person
+actor-98,China,organisation
+actor-99,China's Central Government Procurement Center,organisation
+actor-100,Chinese government,organisation
+actor-101,Chinese officials,organisation
+actor-102,Chinese Wikipedia,organisation
+actor-103,Chris Di Cesare,person
+actor-104,Chris Dodd,person
+actor-105,Chris Hughes,person
+actor-106,Chris Martin,person
+actor-107,Chris Matyszczyk,person
+actor-108,Chris Sacca,person
+actor-109,Christian Paul,person
+actor-110,Christian Vanneste,person
+actor-111,Christiano Moreschi,person
+actor-112,Christine,person
+actor-113,Christine Kelly,person
+actor-114,Christopher Coonen,person
+actor-115,Christopher Ferguson,person
+actor-116,Christopher Zinn,person
+actor-117,Chuck Mulloy,person
+actor-118,Clay Mathematics Institute,organisation
+actor-119,CNN,organisation
+actor-120,Commerce Commission,organisation
+actor-121,Competition and Markets Authority,organisation
+actor-122,Competition Commission of India,organisation
+actor-123,Computer Services department,organisation
+actor-124,Conseil supérieur de l'audiovisuel,organisation
+actor-125,Conservative-led coalition government,organisation
+actor-126,Coop,organisation
+actor-127,Cori Hartje,person
+actor-128,Cory Doctorow,person
+actor-129,Council of the European Union's Swedish presidency,organisation
+actor-130,Craig Middleton,person
+actor-131,Creative Commons,organisation
+actor-132,CYFSWATCH NEW ZEALAND,organisation
+actor-133,Dan Miller,person
+actor-134,Daniel Ernst,person
+actor-135,Danny O'Brien,person
+actor-136,Danny Sullivan,person
+actor-137,Danny Wool,person
+actor-138,DARPA,organisation
+actor-139,Darren Mar,person
+actor-140,Datenantifa,organisation
+actor-141,Dave Williams,person
+actor-142,Dave Winer,person
+actor-143,David Allyn,person
+actor-144,David Coombs,person
+actor-145,David Dinenberg,person
+actor-146,David Drummond,person
+actor-147,David Kenner,person
+actor-148,David Russel,person
+actor-149,Davis Faculty Association,organisation
+actor-150,Dawn Xiana Moon,person
+actor-151,Deborah Battell,person
+actor-152,Deborah Beroset,person
+actor-153,Deputy Prosecutor General Jorma Kalske,person
+actor-154,Derek Davis,person
+actor-155,Dimple Entertainment,organisation
+actor-156,District Judge Nicholas Evans,person
+actor-157,Dmitry Peskov,person
+actor-158,Domain Name Wire,organisation
+actor-159,Donald Eigler,person
+actor-160,Doral Chenoweth III,person
+actor-161,Dr Phillip Jones,person
+actor-162,Dr Steven Murdoch,person
+actor-163,Dr. Richard S. Wallace,person
+actor-164,Dragonfiend,person
+actor-165,Duncan Brown,person
+actor-166,Dyn,organisation
+actor-167,Dynadot,organisation
+actor-168,Ed Richards,person
+actor-169,Eddan Katz,person
+actor-170,Eddy Cue,person
+actor-171,Edi Rama,person
+actor-172,Edson Smith,person
+actor-173,Edward Markey,person
+actor-174,Edward Whitacre,person
+actor-175,Efim Bushmanov,person
+actor-176,Electronic Frontier Foundation,organisation
+actor-177,Electronic Intifada,organisation
+actor-178,Elizabeth Newton,person
+actor-179,Elon Musk,person
+actor-180,Encyclopædia Britannica,organisation
+actor-181,Eric Huggers,person
+actor-182,Erik Demaine,person
+actor-183,Ernie Newman,person
+actor-184,Erowid,organisation
+actor-185,Essjay,person
+actor-186,Esther Dyson,person
+actor-187,Europe,organisation
+actor-188,European Commission,organisation
+actor-189,European Council,organisation
+actor-190,European Parliament,organisation
+actor-191,European Union,organisation
+actor-192,European Union (EU) competitions commission,organisation
+actor-193,Expedition 26,organisation
+actor-194,Facebook user,person
+actor-195,Federal Communications Commission,organisation
+actor-196,Fight for the Future,organisation
+actor-197,Flickr,organisation
+actor-198,Flight Simulator series,
+actor-199,Florence Devouard,person
+actor-200,Floyd Hayes,person
+actor-201,Floyd Landis,person
+actor-202,Foxconn,organisation
+actor-203,FoxNewsBoycott.com,organisation
+actor-204,France and Germany officials,organisation
+actor-205,Frank Piessens,person
+actor-206,Franz-Josef Och,person
+actor-207,Frederick M. Abbott,person
+actor-208,Free Press,organisation
+actor-209,French authorities,organisation
+actor-210,Friedrich Kurz,person
+actor-211,Gabriel Pollard,person
+actor-212,Geert Wilders,person
+actor-213,Gemalto,organisation
+actor-214,George Osborne,person
+actor-215,Giorgi Gogia,person
+actor-216,GitHub,organisation
+actor-217,Glenn Beck,person
+actor-218,Glenn Greenwald,person
+actor-219,Glenn Reynolds,person
+actor-220,Global Voices project,organisation
+actor-221,Google,organisation
+actor-222,Google Inc.,organisation
+actor-223,Google Incorporated,organisation
+actor-224,Government,organisation
+actor-225,Graeme Wallace,person
+actor-226,Graham Cluley,person
+actor-227,Great Internet Mersenne Prime Search,organisation
+actor-228,Greenpeace,organisation
+actor-229,Greg Abbott,person
+actor-230,Greg Baker,person
+actor-231,Greg Walden,person
+actor-232,Günther Hoffmann,person
+actor-233,Hacienda La Puente Unified School District Department of Police and Safety Chief Al Vasquez,person
+actor-234,Hacienda La Puente Unified School District police,organisation
+actor-235,Harold Koh,person
+actor-236,Hawaiian Airlines,organisation
+actor-237,Hayes and Elliot,person
+actor-238,Heather Champ,person
+actor-239,Hector Rodriguez,person
+actor-240,Helen Clark,person
+actor-241,Helen Thomas,person
+actor-242,Hillary Clinton,person
+actor-243,His Honour Judge Michael Murphy QC,person
+actor-244,Home Office,organisation
+actor-245,HonestReporting,organisation
+actor-246,Horacio Gutierrez,person
+actor-247,Horacio Guttierez,person
+actor-248,Howard Tayler,person
+actor-249,Hugh Loebner,person
+actor-250,Huma Shah,person
+actor-251,Humphrey Kadaner,person
+actor-252,Ian Smith,person
+actor-253,ICANN,organisation
+actor-254,Industrial Development Bureau of Ministry of Economic Affairs of the Republic of China,organisation
+actor-255,Industry observers,organisation
+actor-256,International Council on Clean Transportation,organisation
+actor-257,Internet Corporation for Assigned Names and Numbers,organisation
+actor-258,Isaac Eiland-Hall,person
+actor-259,Jack Bremer,person
+actor-260,Jack Shepler,person
+actor-261,Jacques Patenet,person
+actor-262,Jake Wartenberg,person
+actor-263,Janet Napolitano,person
+actor-264,January 25 Youth Coalition,organisation
+actor-265,"Japan's Ministry of Economy, Trade and Industry",organisation
+actor-266,Jason Young,person
+actor-267,Jatalla.com,organisation
+actor-268,Jean-Luc Moullet,person
+actor-269,Jeff Bezos,person
+actor-270,Jeff Merkey,person
+actor-271,Jeffrey Weiss,person
+actor-272,Jennifer Lewis,person
+actor-273,Jesse Silverberg,person
+actor-274,Jim Adams,person
+actor-275,Jimbo Wales,person
+actor-276,Jimmy Justice,person
+actor-277,Jimmy Wales,person
+actor-278,Joe Kennedy,person
+actor-279,Joe Perry,person
+actor-280,John Fellet,person
+actor-281,John Lervik,person
+actor-282,John Mackey,person
+actor-283,John McCain,person
+actor-284,John Paitaridis,person
+actor-285,John Reaves,person
+actor-286,John-Christian G. Rauschenberg,person
+actor-287,Jonah Berger,person
+actor-288,Jonathan Todd,person
+actor-289,Jordan Rohan,person
+actor-290,Jorma Ollila,person
+actor-291,Joseph Dobbie,person
+actor-292,Judge Nicola Mathers,person
+actor-293,Julia Gillard,person
+actor-294,Julian Assange,person
+actor-295,Julo,person
+actor-296,Justice Duncan Ouseley,person
+actor-297,Justin Kruger,person
+actor-298,JV,person
+actor-299,Karen Todner,person
+actor-300,Kasparov,person
+actor-301,Katharina König,person
+actor-302,Kazimier Lachnovič,person
+actor-303,Kevin Bankston,person
+actor-304,Kevin Bowler,person
+actor-305,Kevin McLoughlin,person
+actor-306,Kevin Rose,person
+actor-307,Khoram Ali Mehran,person
+actor-308,Killing Vector,person
+actor-309,Kind Financial,organisation
+actor-310,Koushik 'koush' Dutta,person
+actor-311,Kurt Jansson,person
+actor-312,Laurian Gridinoc,person
+actor-313,lawyers representing Sweden,organisation
+actor-314,leading biologists,person
+actor-315,Legal representatives for Glenn Mulcaire,organisation
+actor-316,LELE,person
+actor-317,Les Baxter,person
+actor-318,Level 3 Communications,organisation
+actor-319,Liesje Schreinemacher,person
+actor-320,Linda P.B. Katehi,person
+actor-321,Loebner Prize,
+actor-322,Lord Patten,person
+actor-323,Los Angeles Times,
+actor-324,Louis Suárez-Potts,person
+actor-325,Lulz Security,organisation
+actor-326,Lynn Hamill,person
+actor-327,Magento Commerce,organisation
+actor-328,Marc Lamont Hill,person
+actor-329,Marc Lavine,person
+actor-330,Marc Randazza,person
+actor-331,Marcia Hofmann,person
+actor-332,Mark Baldwin,person
+actor-333,Mark Bowerman,person
+actor-334,Mark McLaughlin,person
+actor-335,Mark Russinovich,person
+actor-336,Mark Thompson,person
+actor-337,Mark Woolford,person
+actor-338,Mark Zuckerberg,person
+actor-339,Martin Winterkorn,person
+actor-340,Mathew Bevan,person
+actor-341,Mathy Vanhoef,person
+actor-342,Matthew Fraser,person
+actor-343,Matthew Hill,person
+actor-344,Matthew Wright,person
+actor-345,Meagan Busath,person
+actor-346,Mehmed Uzun,person
+actor-347,Melissa Maxman,person
+actor-348,Mercury News,organisation
+actor-349,MeriStation,organisation
+actor-350,Metropolitan Police,organisation
+actor-351,Metropolitan Police service,organisation
+actor-352,Mi Yo Ri,person
+actor-353,Michael Chagares,person
+actor-354,Michael Gough,person
+actor-355,Michael Jones,person
+actor-356,Michael Kwun,person
+actor-357,Michelle Malkin,person
+actor-358,Microsoft,organisation
+actor-359,Microsoft Corp.,organisation
+actor-360,Microsoft Corporation,organisation
+actor-361,Microsoft Spokesperson,person
+actor-362,Microsoft UK,organisation
+actor-363,Mike Fisher,person
+actor-364,Mike Godwin,person
+actor-365,Mike Suffredini,person
+actor-366,Mike Wright,person
+actor-367,Miklós Vajna,person
+actor-368,Miriam Schulman,person
+actor-369,MIT team,organisation
+actor-370,Mitch Benn,person
+actor-371,Mitch Garber,person
+actor-372,MIT–Harvard team,organisation
+actor-373,Mkh,person
+actor-374,Mohamed El-Hassan Mohamed,person
+actor-375,Mohammed Ali,person
+actor-376,Monitor,organisation
+actor-377,Motion Picture Association of America,organisation
+actor-378,Mr Justice Saunders,person
+actor-379,music record labels,organisation
+actor-380,Nancy Pelosi,person
+actor-381,NASA,organisation
+actor-382,NASA officials,organisation
+actor-383,Natasha Willhite,person
+actor-384,Nate Anderson,person
+actor-385,Nature,organisation
+actor-386,Naval Shah,person
+actor-387,NBC News,organisation
+actor-388,Neelie Kroes,person
+actor-389,Nels Anderson,person
+actor-390,New York Magazine,organisation
+actor-391,New Zealand Consumers' Institute,organisation
+actor-392,New Zealand Police,organisation
+actor-393,Nicholas Epley,person
+actor-394,Nick Bilton,person
+actor-395,Nick Brown,person
+actor-396,Nicolas Sarkozy,person
+actor-397,Nikolay Nikiforov,person
+actor-398,Nintendo,organisation
+actor-399,Nokia,organisation
+actor-400,Northern Constabulary,organisation
+actor-401,Novell,organisation
+actor-402,O2,organisation
+actor-403,Obama administration,organisation
+actor-404,Ofcom,organisation
+actor-405,OLPC team,organisation
+actor-406,OLPC Wiki,
+actor-407,one analyst,person
+actor-408,Onnik Krikorian,person
+actor-409,OpenedHand,organisation
+actor-410,OpenOffice.org 3.0,
+actor-411,Paddy Roy Bates,person
+actor-412,Pakistan Telecommunication Authority,organisation
+actor-413,Pakistan's government,organisation
+actor-414,Party Gaming,organisation
+actor-415,Paul Budde,person
+actor-416,Paul Ducklin,person
+actor-417,Paul P. Gardner,person
+actor-418,Paul Sharkey,person
+actor-419,Pauline Salisbury,person
+actor-420,PC World,organisation
+actor-421,Penny Arcade,organisation
+actor-422,Pentagon,organisation
+actor-423,Pete Cunningham,person
+actor-424,Peter Gorham,person
+actor-425,Peter Neupert,person
+actor-426,Peter Rolfe,person
+actor-427,Phil Schiller,person
+actor-428,Philip Beresford,person
+actor-429,Philip Hammond,person
+actor-430,Phone companies,organisation
+actor-431,Police,organisation
+actor-432,Polish Wikipedia,organisation
+actor-433,privacy advocates,organisation
+actor-434,Professor James Boyle,person
+actor-435,Professor Michael Geist,person
+actor-436,Professor Ross Anderson,person
+actor-437,PRS for Music,organisation
+actor-438,Quinten Delaere,person
+actor-439,Recording Industry Association of America,organisation
+actor-440,RedMonk's analyst,person
+actor-441,Representative Fred Upton,person
+actor-442,Research In Motion,organisation
+actor-443,Restore the Fourth,organisation
+actor-444,Revenge of the Flame,organisation
+actor-445,Richard Doherty,person
+actor-446,Richard Feynman,person
+actor-447,Richard Stallman,person
+actor-448,Richard Stengel,person
+actor-449,Rick Becker,person
+actor-450,Rik Ferguson,person
+actor-451,Rob Balder,person
+actor-452,Rob Bamforth,person
+actor-453,Robert Ashcroft,person
+actor-454,Robin Dunbar,person
+actor-455,Rod Beckstrom,person
+actor-456,Roger Entner,person
+actor-457,Rogers Cadenhead,person
+actor-458,Roskomnadzor,organisation
+actor-459,Russ Tolman,person
+actor-460,Russell Stanners,person
+actor-461,Sal Iannuzzi,person
+actor-462,Sam Bayard,person
+actor-463,Sam Felton,person
+actor-464,Samson Tam,person
+actor-465,Samsung,organisation
+actor-466,Scientists,person
+actor-467,Scientizzle,person
+actor-468,Scott Bartlett,person
+actor-469,Scott Fullman,person
+actor-470,Scott Handy,person
+actor-471,Scott Kamber,person
+actor-472,Sean Eddy,person
+actor-473,Secunia.com,organisation
+actor-474,Security experts,organisation
+actor-475,Sena Fitzmaurice,person
+actor-476,Shane Kim,person
+actor-477,Simon Cowell,person
+actor-478,Simon McCallum,person
+actor-479,Simon Neil,person
+actor-480,Skype,organisation
+actor-481,Softpedia,organisation
+actor-482,Solomon Rothman,person
+actor-483,Some people,person
+actor-484,Some public,person
+actor-485,someone familiar with the situation,person
+actor-486,Sony BMG Music Entertainment,organisation
+actor-487,Sony Corporation,organisation
+actor-488,Sources,organisation
+actor-489,spokesman from the BBB,person
+actor-490,Spokesperson for the Camelot Group,person
+actor-491,Stacy,person
+actor-492,Stardock,organisation
+actor-493,Statistics New Zealand,organisation
+actor-494,Stefan Brogren,person
+actor-495,Stephen Boots,person
+actor-496,Stephen Cheliotis,person
+actor-497,Stephen Tame,person
+actor-498,Steve Anderson,person
+actor-499,Steve Ballmer,person
+actor-500,Steve Dowling,person
+actor-501,Steve Jobs,person
+actor-502,Steve Maharey,person
+actor-503,Struan Robertson,person
+actor-504,Sue Gardner,person
+actor-505,Sun Microsystems,organisation
+actor-506,Superintendent Barbara Nakaoka,person
+actor-507,Susan Kramer,person
+actor-508,Susan McGregor,person
+actor-509,Taiwan External Trade Development Council (TAITRA),organisation
+actor-510,Tarek Kamel,person
+actor-511,Techdirt,organisation
+actor-512,Telecom New Zealand,organisation
+actor-513,Telegram,organisation
+actor-514,Telstra,organisation
+actor-515,Terence Tao,person
+actor-516,Teresa Roncon,person
+actor-517,Terry Gou,person
+actor-518,Terry Myerson,person
+actor-519,Texas Tribune,organisation
+actor-520,the 27 European Union ministers,organisation
+actor-521,The agreement,
+actor-522,The Associated Press,organisation
+actor-523,The Atlantic,organisation
+actor-524,The Australian,organisation
+actor-525,The BBC,organisation
+actor-526,The bill,
+actor-527,The Church of Jesus Christ of Latter-day Saints,organisation
+actor-528,The Consumer Federation of America,organisation
+actor-529,The Daily Mail's website,
+actor-530,The Daily Telegraph,organisation
+actor-531,The e-mail,
+actor-532,The Economist,
+actor-533,The Electronic Frontier Foundation,organisation
+actor-534,The government of Egypt,organisation
+actor-535,The Guardian,organisation
+actor-536,The Hartford Courant,organisation
+actor-537,The International Federation of the Phonographic Industry,organisation
+actor-538,The International Olympic Committee,organisation
+actor-539,The Internet Explorer 6 Countdown,
+actor-540,The lawsuit,
+actor-541,The Linux Foundation,organisation
+actor-542,The New York Times,
+actor-543,The Obama administration,organisation
+actor-544,The Organisation for Security and Cooperation in Europe,organisation
+actor-545,The Pirate Bay,organisation
+actor-546,The poster,person
+actor-547,The record companies,organisation
+actor-548,The Register,organisation
+actor-549,the researchers,person
+actor-550,The researchers working at the University of Rochester,organisation
+actor-551,The St. Petersburg Times,organisation
+actor-552,The Swedish Institute,organisation
+actor-553,The teacher,person
+actor-554,The US Cybersecurity and Infrastructure Security Agency,organisation
+actor-555,The Verge,
+actor-556,therapists,person
+actor-557,Theresa Gattung,person
+actor-558,Theresa May,person
+actor-559,Thierry Breton,person
+actor-560,Think Progress,organisation
+actor-561,Thomas Hesse,person
+actor-562,Thomas Rubin,person
+actor-563,Tibetans,person
+actor-564,Tim Cook,person
+actor-565,Tim O'Reilly,person
+actor-566,Tim Treat,person
+actor-567,TIME,organisation
+actor-568,Time Warner,organisation
+actor-569,Time Warner Cable,organisation
+actor-570,timg,person
+actor-571,Titan Deng,person
+actor-572,TMG Asia Pacific Pty Limited,organisation
+actor-573,Todd Feinman,person
+actor-574,Tom Neumayr,person
+actor-575,Tony Hsieh,person
+actor-576,Toshiba,organisation
+actor-577,trailer video,
+actor-578,Twitter,organisation
+actor-579,Tyler Hall,person
+actor-580,U.S. Consumer Product Safety Commission,organisation
+actor-581,U.S. House Committee on Standards for Official Conduct,organisation
+actor-582,Ubuntu Foundation,organisation
+actor-583,Udi Manber,person
+actor-584,UGO Entertainment,organisation
+actor-585,UltimateBet,organisation
+actor-586,unidentified woman,person
+actor-587,United States authorities,organisation
+actor-588,United States Congress,organisation
+actor-589,United States defense officials,organisation
+actor-590,United States National Security Agency,organisation
+actor-591,Universal City Walk's Game Stop store,organisation
+actor-592,unknown malicious computer users,person
+actor-593,Urs Hölzle,person
+actor-594,Ursula Cheer,person
+actor-595,US Attorney General Michael Mukasey,person
+actor-596,US State Department,organisation
+actor-597,USA Today,organisation
+actor-598,Users,person
+actor-599,Various Wikipedians,organisation
+actor-600,Vaughan Smith,person
+actor-601,Verizon,organisation
+actor-602,Viacom,organisation
+actor-603,Vinay Deolalikar,person
+actor-604,Viviane Reding,person
+actor-605,Vodafone,organisation
+actor-606,Volkswagen,organisation
+actor-607,Walter Bender,person
+actor-608,Warren Snowdon,person
+actor-609,Waymo,organisation
+actor-610,we,person
+actor-611,Wendy Davis,person
+actor-612,Wenqi Gao,person
+actor-613,Which?,organisation
+actor-614,Wikileaks,organisation
+actor-615,Wikimedia Foundation,organisation
+actor-616,Wikinews,organisation
+actor-617,Wikipedia,organisation
+actor-618,William L. Smith,person
+actor-619,William Melek,person
+actor-620,Wolfram,person
+actor-621,XiTiMonitor,organisation
+actor-622,Xtra,organisation
+actor-623,Yahoo,organisation
+actor-624,Yahoo!,organisation
+actor-625,YouTube,organisation
+actor-626,YouTube users,person
+actor-627,youtube-dl,
+actor-628,Yusuf Mehdi,person

@@ -2,3 +2,5 @@
 **/build/*
 **/node_modules/*
 resources/*
+examples/*/data/*
+examples/*/datapackage.json

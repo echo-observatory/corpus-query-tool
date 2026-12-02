@@ -1,0 +1,561 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+  "name": "wikinews-tech-500",
+  "title": "Wikinews technology, 500 articles",
+  "created": "2026-11-28T06:25:36Z",
+  "snapshot": {
+    "spec_version": "1.0.0",
+    "producer": {
+      "name": "obs-corpus-assembler",
+      "version": "0.2.1.dev4+gff6578aa4"
+    },
+    "statement_inference": {
+      "description": "Statements inferred from each document by Karaage 1.4.0 (commit a2d5731), profile qwen3.5-9b: model qwen/qwen3.5-9b (mlx 4bit) on lmstudio, without paraphrasing of the statements too close to their source's wording. Rejected statements are left out. A document whose inference failed has inference_status failed and no statements; a partial one may miss some.",
+      "tool": "karaage",
+      "version": "1.4.0",
+      "commit": "a2d5731c0a374e57bc637b2a34e65adc75ccc296",
+      "profile": "qwen3.5-9b",
+      "profile_settings": {
+        "name": "qwen3.5-9b",
+        "description": "Qwen3.5 9B on LM Studio, MLX 4-bit, with reasoning off. Default profile; the prompts were written for this model.",
+        "context_tokens": 8000,
+        "temperature": 0.0,
+        "embedding_model": "intfloat/multilingual-e5-large-instruct",
+        "backends": {
+          "lmstudio": {
+            "model": "qwen/qwen3.5-9b",
+            "reasoning_off": "request-parameter",
+            "format": "mlx",
+            "quantization": "4bit"
+          }
+        },
+        "seed": null,
+        "custom": false
+      },
+      "backend": "lmstudio",
+      "model": "qwen/qwen3.5-9b",
+      "model_build": {
+        "publisher": "qwen",
+        "format": "mlx",
+        "quantization": "4bit",
+        "loaded": true,
+        "context_length": 8192
+      },
+      "paraphrase": false
+    },
+    "claim_inference": {
+      "description": "Naive claim inference by claim-builder-naive 0.1.0, config default. Actors: statements whose actor names are equal once lowercased and trimmed get the same actor; Karaage's aliases are not used. An actor's canonical_name is the spelling found in most documents, and its kind the non-null kind given in most documents. Statements in a text's own voice (Karaage's base_author) are set aside. Claims: each actor's statements are grouped by complete-linkage clustering, so that every two statements of a claim have embeddings of their text (intfloat/multilingual-e5-large-instruct) at most 0.08 apart in cosine distance, and come from documents published at most 30 days apart. Statements of undated documents are grouped only with each other. A claim's text is the text of its most central statement, the one with the smallest mean cosine distance to the others, and the first by id on a tie (so always the first of a two-statement claim). start_date and end_date are the earliest and latest publication dates of the documents of its statements, and null for claims from undated documents.",
+      "tool": "claim-builder-naive",
+      "version": "0.1.0",
+      "commit": "ef7d480475652f2adf729b05a433cb8e2f542529",
+      "config": "default",
+      "settings": {
+        "embedding_model": "intfloat/multilingual-e5-large-instruct",
+        "embedded_field": "text",
+        "max_cosine_distance": 0.08,
+        "window_days": 30,
+        "base_author": "set-aside"
+      }
+    },
+    "corpus_attributes": [
+      {
+        "name": "docs_to_map",
+        "value": {
+          "tool": "docs-to-map",
+          "version": "1.0.1.dev2+g598a3da12",
+          "commit": "598a3da12d28a315022681fb67ae80b232cea6da",
+          "started_at": "2026-11-28T07:06:52Z",
+          "config": "default",
+          "settings": {
+            "embedding_model": "intfloat/multilingual-e5-large-instruct",
+            "embedding_prompt": "Instruct: Identify the topic or theme of the given texts\nQuery: ",
+            "map_n_neighbors": 50,
+            "map_min_dist": 0.0,
+            "layout_iterations": 1500,
+            "layout_scaling_ratio": 0.005,
+            "layout_linlog": true,
+            "layout_gravities": [
+              0.0,
+              1e-06,
+              1e-05,
+              3e-05,
+              0.0001,
+              0.0003
+            ],
+            "dot_coverage": 0.05,
+            "max_ink_lost": 0.2,
+            "cluster_dimensions": 5,
+            "cluster_n_neighbors": 50,
+            "cluster_min_samples": 5,
+            "cluster_min_cluster_size": 5,
+            "seed": 1998
+          },
+          "items": 949,
+          "clusters": 45,
+          "noise": 335,
+          "layout": {
+            "gravity": 0.0,
+            "capped": false,
+            "radius": 10.526104145688656
+          }
+        },
+        "description": "How the claim_map resource was made by docs-to-map: its version and commit, when it ran, its config and settings, the layout's gravity and dot radius, and the number of clusters and of claims left as noise."
+      }
+    ]
+  },
+  "resources": [
+    {
+      "name": "source_documents",
+      "type": "table",
+      "path": "data/source_documents.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "Document id, unique in the snapshot."
+          },
+          {
+            "name": "text",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "Full text of the document; reference for statement offsets."
+          },
+          {
+            "name": "origin_system",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "System the document was obtained from, e.g. newsapi."
+          },
+          {
+            "name": "origin_id",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "Id of the document in origin_system."
+          },
+          {
+            "name": "type",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "Kind of document, e.g. article."
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "format": "%Y-%m-%dT%H:%M:%SZ",
+            "constraints": {
+              "required": true
+            },
+            "description": "Last time this document was created or modified in the corpus (UTC)."
+          },
+          {
+            "name": "published_at",
+            "type": "date",
+            "description": "Publication date (day precision)."
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "description": "Headline or title."
+          },
+          {
+            "name": "url",
+            "type": "string",
+            "format": "uri",
+            "description": "Public URL of the document."
+          },
+          {
+            "name": "main_point",
+            "type": "string",
+            "description": "The document's main point, as identified by the producer's analysis."
+          },
+          {
+            "name": "monitoring_report_path",
+            "type": "string",
+            "description": "Path of the latest processing monitoring report, relative to the bundle root and starting with monitoring/."
+          },
+          {
+            "name": "license",
+            "type": "string",
+            "description": "Flex: Licence of the article, to keep with any copy of it, with its url (CC BY 2.5 or CC BY 4.0)."
+          },
+          {
+            "name": "categories",
+            "type": "array",
+            "description": "Flex: Wikinews categories of the article."
+          },
+          {
+            "name": "inference_status",
+            "type": "string",
+            "constraints": {
+              "required": true,
+              "enum": [
+                "ok",
+                "partial",
+                "failed"
+              ]
+            },
+            "description": "Flex: Karaage's status for the document. ok: every step ran without error. partial: some excerpts or statements failed, and statements may be missing. failed: a step failed as a whole, and the document has no statements and no main point."
+          }
+        ],
+        "primaryKey": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "inferred_actors",
+      "type": "table",
+      "path": "data/inferred_actors.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "Actor id, unique in the snapshot."
+          },
+          {
+            "name": "canonical_name",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "Canonical name of the actor."
+          },
+          {
+            "name": "kind",
+            "type": "string",
+            "constraints": {
+              "enum": [
+                "person",
+                "organisation"
+              ]
+            },
+            "description": "Kind of actor: person or organisation; null when unknown."
+          }
+        ],
+        "primaryKey": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "inferred_statements",
+      "type": "table",
+      "path": "data/inferred_statements.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "Statement id, unique in the snapshot."
+          },
+          {
+            "name": "source_document_id",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "Document the statement was inferred from."
+          },
+          {
+            "name": "claim_id",
+            "type": "string",
+            "description": "Claim the statement belongs to; null when set aside."
+          },
+          {
+            "name": "text",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "The statement, in English."
+          },
+          {
+            "name": "inferred_at",
+            "type": "datetime",
+            "format": "%Y-%m-%dT%H:%M:%SZ",
+            "constraints": {
+              "required": true
+            },
+            "description": "When the statement was inferred (UTC)."
+          },
+          {
+            "name": "inference_tool",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "Name of the statement inference tool."
+          },
+          {
+            "name": "inference_version",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "Version of the statement inference tool."
+          },
+          {
+            "name": "source_text_length",
+            "type": "integer",
+            "constraints": {
+              "required": true,
+              "minimum": 1
+            },
+            "description": "Length of the document text at inference time, in code points."
+          },
+          {
+            "name": "char_start",
+            "type": "integer",
+            "constraints": {
+              "required": true,
+              "minimum": 0
+            },
+            "description": "Start of the source excerpt, 0-based, inclusive, in code points."
+          },
+          {
+            "name": "char_end",
+            "type": "integer",
+            "constraints": {
+              "required": true,
+              "minimum": 1
+            },
+            "description": "End of the source excerpt, exclusive, in code points."
+          },
+          {
+            "name": "text_short",
+            "type": "string",
+            "description": "A shorter version of the statement, in English."
+          },
+          {
+            "name": "raw_actor_aliases",
+            "type": "array",
+            "description": "Names given to the speaker by statement inference, before reconciliation (JSON array)."
+          },
+          {
+            "name": "inference_profile",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "Flex: the Karaage profile that inferred the statement."
+          }
+        ],
+        "primaryKey": [
+          "id"
+        ],
+        "foreignKeys": [
+          {
+            "fields": [
+              "source_document_id"
+            ],
+            "reference": {
+              "resource": "source_documents",
+              "fields": [
+                "id"
+              ]
+            }
+          },
+          {
+            "fields": [
+              "claim_id"
+            ],
+            "reference": {
+              "resource": "inferred_claims",
+              "fields": [
+                "id"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "inferred_claims",
+      "type": "table",
+      "path": "data/inferred_claims.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "Claim id, unique in the snapshot."
+          },
+          {
+            "name": "actor_id",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "The actor making the claim."
+          },
+          {
+            "name": "text",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "The claim, restated as one English text."
+          },
+          {
+            "name": "inferred_at",
+            "type": "datetime",
+            "format": "%Y-%m-%dT%H:%M:%SZ",
+            "constraints": {
+              "required": true
+            },
+            "description": "When the claim was inferred (UTC)."
+          },
+          {
+            "name": "inference_tool",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "Name of the claim inference tool."
+          },
+          {
+            "name": "inference_version",
+            "type": "string",
+            "constraints": {
+              "required": true
+            },
+            "description": "Version of the claim inference tool."
+          },
+          {
+            "name": "start_date",
+            "type": "date",
+            "description": "First day of the period over which the actor made the claim."
+          },
+          {
+            "name": "end_date",
+            "type": "date",
+            "description": "Last day of the period over which the actor made the claim."
+          }
+        ],
+        "primaryKey": [
+          "id"
+        ],
+        "foreignKeys": [
+          {
+            "fields": [
+              "actor_id"
+            ],
+            "reference": {
+              "resource": "inferred_actors",
+              "fields": [
+                "id"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "claim_map",
+      "type": "table",
+      "path": "data/claim_map.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "title": "Claim map",
+      "description": "Where each inferred claim sits on a semantic map, and its cluster, from docs-to-map. The corpus attribute docs_to_map records the tool's version and settings.",
+      "schema": {
+        "fields": [
+          {
+            "name": "claim_id",
+            "type": "string",
+            "constraints": {
+              "required": true,
+              "unique": true
+            },
+            "description": "The claim (inferred_claims.id)."
+          },
+          {
+            "name": "x",
+            "type": "number",
+            "constraints": {
+              "required": true
+            },
+            "description": "Horizontal position on the map, in map units (no physical unit; the radius is in the same units). Claims are placed by embedding their text, reducing the embeddings with UMAP, then laying them out with ForceAtlas2. The map is centred on its barycentre, its direction of most variance is horizontal, and the bulk of the claims is to the right."
+          },
+          {
+            "name": "y",
+            "type": "number",
+            "constraints": {
+              "required": true
+            },
+            "description": "Vertical position on the map, in map units, pointing up. The bulk of the claims is at the top."
+          },
+          {
+            "name": "radius",
+            "type": "number",
+            "constraints": {
+              "required": true,
+              "minimum": 0
+            },
+            "description": "Radius of the claim's dot, in map units. No two dots overlap. The same for every claim."
+          },
+          {
+            "name": "cluster",
+            "type": "integer",
+            "constraints": {
+              "required": true,
+              "minimum": -1
+            },
+            "description": "The claim's cluster: 0 for the largest, then by decreasing size; -1 for noise, a claim in no cluster. Clusters are found with PLSCAN in a separate UMAP reduction of the embeddings, not on the map."
+          }
+        ],
+        "primaryKey": [
+          "claim_id"
+        ],
+        "foreignKeys": [
+          {
+            "fields": [
+              "claim_id"
+            ],
+            "reference": {
+              "resource": "inferred_claims",
+              "fields": [
+                "id"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
