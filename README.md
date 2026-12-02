@@ -80,13 +80,15 @@ reads, so its `datapackage.json` lists resources that are not there.
 
 ### Dev mode
 
-`npm run dev` runs two processes:
+`npm run dev` runs three processes:
 
 - `builder` builds the example corpus into `.dev/release`, and builds it
   again when `packages/builder/src` or `examples/wikinews-tech-500` change.
 - `server` serves `.dev/release` over MCP, at
   `http://127.0.0.1:7300/mcp`. It restarts when the server, engine or
   `engine-api` sources change, or when a new release is built.
+- `gui` runs the GUI with Vite, which prints its URL and updates the page
+  when the GUI sources change.
 
 In dev mode, MCP runs over HTTP, so the server runs on its own and any MCP
 client can reach it with one URL. Mode A and Mode B use STDIO instead: the
