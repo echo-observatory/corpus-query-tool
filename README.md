@@ -57,3 +57,13 @@ npm run build  # builds libraries and the GUI
 npm test       # runs tests
 npm run lint   # lints the code
 ```
+
+To build a release from a corpus snapshot (zip or folder):
+
+```sh
+npm run build-release -- <snapshot> <release folder>
+```
+
+It refuses a release folder that is not empty. Add `--force` to replace it.
+
+For now, it only writes the release data (`data/`).

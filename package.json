@@ -10,6 +10,7 @@
     "clean": "npm exec --workspaces -- npx rimraf node_modules && npx rimraf node_modules",
     "start": "preconstruct dev && npm run start --workspace=@corpus-query-tool/gui",
     "build": "preconstruct build && npm run build --workspace=@corpus-query-tool/gui",
+    "build-release": "node packages/builder/bin/build-release.js",
     "test": "vitest run && npm run test --workspaces --if-present",
     "lint": "eslint .",
     "prettify": "prettier --write .",
