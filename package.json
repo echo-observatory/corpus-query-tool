@@ -11,15 +11,15 @@
     "start": "preconstruct dev && npm run start --workspace=@corpus-query-tool/gui",
     "build": "preconstruct build && npm run build --workspace=@corpus-query-tool/gui",
     "build-release": "node packages/builder/bin/build-release.js",
-    "dev": "concurrently --names builder,server,gui \"npm:dev:builder\" \"npm:dev:server\" \"npm:dev:gui\"",
-    "dev:builder": "node --watch-path=packages/builder/src --watch-path=examples/wikinews-tech-500 packages/builder/bin/build-release.js --force examples/wikinews-tech-500 .dev/release",
-    "dev:server": "node --watch-path=packages/server/src --watch-path=packages/engine/src --watch-path=packages/engine-api/src --watch-path=.dev packages/server/bin/dev.js .dev/release",
+    "build-example": "npm run build-release -- --force examples/wikinews-tech-500 .dev/release",
+    "dev": "concurrently --names server,gui \"npm:dev:server\" \"npm:dev:gui\"",
+    "dev:server": "node --watch-path=packages/server/src --watch-path=packages/engine/src --watch-path=packages/engine-api/src packages/server/bin/dev.js .dev/release",
     "dev:gui": "npm run start --workspace=@corpus-query-tool/gui",
     "inspect": "mcp-inspector --web --transport http --server-url http://127.0.0.1:7300/mcp",
     "test": "vitest run && npm run test --workspaces --if-present",
     "lint": "eslint .",
     "prettify": "prettier --write .",
-    "postinstall": "preconstruct dev"
+    "postinstall": "preconstruct dev && npm run build-example"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",

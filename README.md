@@ -52,13 +52,15 @@ inferred actors and the claim map.
 ## Local use
 
 ```sh
-npm install     # also runs "preconstruct dev", to link packages to their sources
-npm run dev     # runs the MCP server in dev mode (see below)
-npm run inspect # opens MCP Inspector on the dev MCP server
-npm start       # runs the GUI in dev mode
-npm run build   # builds libraries and the GUI
-npm test        # runs tests
-npm run lint    # lints the code
+npm install           # also runs "preconstruct dev", to link packages to their
+                      # sources, and builds the example corpus
+npm run dev           # runs the MCP server and the GUI in dev mode (see below)
+npm run build-example # builds the example corpus again, into .dev/release
+npm run inspect       # opens MCP Inspector on the dev MCP server
+npm start             # runs the GUI in dev mode
+npm run build         # builds libraries and the GUI
+npm test              # runs tests
+npm run lint          # lints the code
 ```
 
 To build a release from a corpus snapshot (zip or folder):
@@ -80,13 +82,15 @@ reads, so its `datapackage.json` lists resources that are not there.
 
 ### Dev mode
 
-`npm run dev` runs three processes:
+`npm install` builds the example corpus into `.dev/release`. After a change
+to the builder or to the example corpus, build it again with
+`npm run build-example`, then restart `npm run dev`.
 
-- `builder` builds the example corpus into `.dev/release`, and builds it
-  again when `packages/builder/src` or `examples/wikinews-tech-500` change.
+`npm run dev` runs two processes:
+
 - `server` serves `.dev/release` over MCP, at
   `http://127.0.0.1:7300/mcp`. It restarts when the server, engine or
-  `engine-api` sources change, or when a new release is built.
+  `engine-api` sources change.
 - `gui` runs the GUI with Vite, which prints its URL and updates the page
   when the GUI sources change.
 
