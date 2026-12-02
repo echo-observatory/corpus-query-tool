@@ -28,3 +28,7 @@ build
 CLAUDE.local.md
 resources
 specs
+
+# Files built by "npm run dev". The folder is kept, as the dev server watches it.
+.dev/*
+!.dev/.gitkeep

@@ -2,26 +2,12 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it } from "vitest";
 
-import type { Engine } from "@corpus-query-tool/engine-api";
-
 import { createMcpServer } from "../mcp";
-
-// An engine with one tool, that echoes its params, or fails on "fail".
-const engine: Engine = {
-  describe: () => [
-    {
-      name: "echo",
-      description: "Echoes its params.",
-      inputSchema: { type: "object", properties: { fail: { type: "boolean" } } },
-    },
-  ],
-  run: async (query) =>
-    query.params.fail ? { ok: false, query, error: "Failed." } : { ok: true, query, result: { echo: query.params } },
-};
+import { echoEngine } from "./utils";
 
 async function connect(): Promise<Client> {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  await createMcpServer(engine).connect(serverTransport);
+  await createMcpServer(echoEngine).connect(serverTransport);
   const client = new Client({ name: "test", version: "0.0.0" });
   await client.connect(clientTransport);
   return client;

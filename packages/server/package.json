@@ -5,18 +5,26 @@
   "main": "dist/corpus-query-tool-server.cjs.js",
   "module": "dist/corpus-query-tool-server.esm.js",
   "bin": {
-    "mode-a": "bin/mode-a.js"
+    "mode-a": "bin/mode-a.js",
+    "dev": "bin/dev.js"
   },
   "files": [
     "/dist",
-    "/bin"
+    "/bin",
+    "/dev"
   ],
   "preconstruct": {
     "entrypoints": [
-      "index.ts"
+      "index.ts",
+      "dev.ts"
     ]
   },
   "exports": {
+    "./dev": {
+      "module": "./dev/dist/corpus-query-tool-server-dev.esm.js",
+      "import": "./dev/dist/corpus-query-tool-server-dev.cjs.mjs",
+      "default": "./dev/dist/corpus-query-tool-server-dev.cjs.js"
+    },
     ".": {
       "module": "./dist/corpus-query-tool-server.esm.js",
       "import": "./dist/corpus-query-tool-server.cjs.mjs",

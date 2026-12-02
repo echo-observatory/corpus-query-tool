@@ -4,3 +4,4 @@
 resources/*
 examples/*/data/*
 examples/*/datapackage.json
+.dev/*

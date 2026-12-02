@@ -1,0 +1,4 @@
+{
+  "main": "dist/corpus-query-tool-server-dev.cjs.js",
+  "module": "dist/corpus-query-tool-server-dev.esm.js"
+}
