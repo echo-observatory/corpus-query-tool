@@ -44,6 +44,7 @@ inferred actors and the claim map.
 - TypeScript everywhere.
 - Monorepo with npm workspaces and Lerna.
 - Libraries are built with preconstruct. The GUI is built with Vite.
+- The GUI uses React, Bootstrap (with SASS) and react-icons.
 - Mode A and Mode B binaries are built with Node SEA.
 - Tests run with Vitest. They live in a `__tests__` folder next to the code
   they test, as `*.spec.ts` files. Test helpers go in the same folder.

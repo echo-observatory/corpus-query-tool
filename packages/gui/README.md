@@ -1,0 +1,32 @@
+# GUI
+
+## Look and feel
+
+The GUI is a generic tool. It carries no brand.
+
+It is sober and square, like a scientific instrument:
+
+- No rounded corners.
+- Two panels side by side: the map, and the query interface.
+
+## Colors
+
+Color is for the data. The UI stays monochrome, in a low-saturation
+aubergine. The values are in `src/styles/index.scss`.
+
+On the map, the main contrast is between claims in the result and the
+others.
+
+Cluster colors come from iwanthue, up to about 15 clusters. Clusters past
+that limit get a placeholder color. It differs from the color of hidden
+claims.
+
+## Fonts
+
+IBM Plex Sans for text, IBM Plex Mono for queries and identifiers. They
+are served with the GUI, so that a release works offline.
+
+## Bootstrap
+
+Bootstrap carries the look, through its SASS variables in
+`src/styles/index.scss`.
