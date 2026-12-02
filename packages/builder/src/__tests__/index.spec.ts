@@ -134,4 +134,15 @@ describe("buildRelease", () => {
     expect(await readdir(out)).toEqual(["data"]);
     expect(await readRelease(out)).toEqual(EXPECTED);
   });
+
+  it("leaves the old release as it was when a build fails", async () => {
+    const parent = await mkdtemp(join(tmpdir(), "release-"));
+    const out = join(parent, "release");
+    await mkdir(out);
+    await writeFile(join(out, "old.txt"), "old");
+    const snapshot = await snapshotFolder(snapshotFiles("2.0.0"));
+    await expect(buildRelease({ snapshot, out, force: true })).rejects.toThrow("Unsupported");
+    expect(await readdir(parent)).toEqual(["release"]);
+    expect(await readdir(out)).toEqual(["old.txt"]);
+  });
 });

@@ -1,4 +1,4 @@
-import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { fieldsOf, readDescriptor } from "./descriptor";
@@ -40,24 +40,23 @@ const MAP_COLUMNS = {
   cluster: "cluster",
 };
 
-// TODO: engine.js, GUI files and manifest
 /**
- * Makes sure the output folder holds no old files: a release is never
- * modified once built, so the builder never writes over one.
+ * Refuses an output folder with old files, unless forced: a release is never
+ * modified once built.
  */
-async function prepareOutput(out: string, force: boolean): Promise<void> {
+async function checkOutput(out: string, force: boolean): Promise<void> {
   const entries = await readdir(out).catch((error) => {
     if (error.code === "ENOENT") return [];
     throw error;
   });
-  if (entries.length === 0) return;
-  if (!force) throw new Error(`The release folder "${out}" is not empty. Use --force to replace it.`);
-  await rm(out, { recursive: true });
+  if (entries.length > 0 && !force) {
+    throw new Error(`The release folder "${out}" is not empty. Use --force to replace it.`);
+  }
 }
 
-export async function buildRelease({ snapshot: path, out, force = false }: BuildOptions): Promise<void> {
-  await prepareOutput(out, force);
-
+// Writes the release files into the given folder.
+// TODO: engine.js, GUI files and manifest
+async function writeRelease(path: string, folder: string): Promise<void> {
   const snapshot = await openSnapshot(path);
   const descriptor = await readDescriptor(snapshot);
 
@@ -76,10 +75,33 @@ export async function buildRelease({ snapshot: path, out, force = false }: Build
     },
   };
 
-  const data = join(out, "data");
-  await mkdir(data, { recursive: true });
+  const data = join(folder, "data");
+  await mkdir(data);
   await writeFile(join(data, "corpus.json"), JSON.stringify(corpus, null, 2) + "\n");
   await convertTable(snapshot, "data/inferred_actors.csv", join(data, "actors.csv"), actorColumns);
   await convertTable(snapshot, "data/inferred_claims.csv", join(data, "claims.csv"), claimColumns);
   await convertTable(snapshot, "data/claim_map.csv", join(data, "map.csv"), MAP_COLUMNS);
+}
+
+/**
+ * Builds the release in a temporary folder next to the output folder, then
+ * renames it: a failed build leaves the old release as it was, and programs
+ * watching the output folder never see a partial release.
+ */
+export async function buildRelease({ snapshot: path, out, force = false }: BuildOptions): Promise<void> {
+  await checkOutput(out, force);
+
+  // Not mkdtemp: it gives the folder mode 700, which the release would keep.
+  const temp = `${out}.tmp`;
+  await rm(temp, { recursive: true, force: true });
+  await mkdir(temp, { recursive: true });
+  try {
+    await writeRelease(path, temp);
+  } catch (error) {
+    await rm(temp, { recursive: true });
+    throw error;
+  }
+
+  await rm(out, { recursive: true, force: true });
+  await rename(temp, out);
 }
