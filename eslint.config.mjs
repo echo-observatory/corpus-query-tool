@@ -23,7 +23,15 @@ export default tseslint.config(
     },
     rules: {
       "no-console": "warn",
-      "import/extensions": ["warn", "never", { json: "always" }],
+      "import/extensions": [
+        "warn",
+        "never",
+        {
+          pattern: { json: "always" },
+          // The MCP SDK only exports its subpaths with their ".js" extension.
+          pathGroupOverrides: [{ pattern: "@modelcontextprotocol/sdk/**", action: "ignore" }],
+        },
+      ],
       "@typescript-eslint/no-unused-vars": [
         "warn",
         {

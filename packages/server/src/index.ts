@@ -1,4 +1,10 @@
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+
 import type { Engine, Manifest } from "@corpus-query-tool/engine-api";
+
+import { createMcpServer } from "./mcp";
+
+export { loadRelease } from "./release";
 
 // A release, ready to serve: from Mode A's embedded folder, or Mode B's cache.
 export interface LoadedRelease {
@@ -13,6 +19,11 @@ export interface ServerOptions {
   publicUrl?: string;
 }
 
-export async function startServer(_options: ServerOptions): Promise<void> {
-  throw new Error("Not implemented yet.");
+/**
+ * Runs the MCP server over STDIO, as AI apps start it. Nothing else may
+ * write to stdout.
+ */
+// TODO: local web server, public URL
+export async function startServer({ release }: ServerOptions): Promise<void> {
+  await createMcpServer(release.engine).connect(new StdioServerTransport());
 }

@@ -4,8 +4,12 @@
   "description": "MCP shell and local web server for Mode A and Mode B",
   "main": "dist/corpus-query-tool-server.cjs.js",
   "module": "dist/corpus-query-tool-server.esm.js",
+  "bin": {
+    "mode-a": "bin/mode-a.js"
+  },
   "files": [
-    "/dist"
+    "/dist",
+    "/bin"
   ],
   "preconstruct": {
     "entrypoints": [
@@ -22,6 +26,7 @@
   },
   "dependencies": {
     "@corpus-query-tool/engine": "0.0.0",
-    "@corpus-query-tool/engine-api": "0.0.0"
+    "@corpus-query-tool/engine-api": "0.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.2"
   }
 }
