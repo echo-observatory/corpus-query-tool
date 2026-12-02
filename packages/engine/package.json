@@ -1,7 +1,7 @@
 {
   "name": "@corpus-query-tool/engine",
   "version": "0.0.0",
-  "description": "Answers corpus queries. Pure logic: no IO, no dependency.",
+  "description": "Answers corpus queries. Pure logic: no IO.",
   "main": "dist/corpus-query-tool-engine.cjs.js",
   "module": "dist/corpus-query-tool-engine.esm.js",
   "files": [

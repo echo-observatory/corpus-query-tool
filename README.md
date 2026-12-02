@@ -31,8 +31,8 @@ inferred actors and the claim map.
 - `packages/engine-api`: the stable API between engines and the programs that
   run them. It decides whether a Mode B server can run a given release, even
   one built years apart. It strictly follows semver.
-- `packages/engine`: answers queries. Pure logic, no IO. Shared by all other
-  packages.
+- `packages/engine`: answers queries. Pure logic, no IO. Embedded in the GUI
+  and the servers, and bundled into each release as `engine.js`.
 - `packages/gui`: the web GUI. Shows one query and its result.
 - `packages/server`: the MCP server and local web server, for Mode A and
   Mode B.
