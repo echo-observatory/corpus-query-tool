@@ -4,6 +4,7 @@ import { type ClaimMap, loadCorpus } from "./corpus";
 import { TOOLS, type ToolName, type ToolQuery, type ToolResponse, isToolName } from "./tools";
 
 export type { ClaimMap, MapPoint } from "./corpus";
+export { FILTER_NAMES } from "./filters";
 export { isResultOf } from "./tools";
 export type { ToolInput, ToolName, ToolParams, ToolQuery, ToolResponse, ToolResult } from "./tools";
 

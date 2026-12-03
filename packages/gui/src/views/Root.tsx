@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 
 import type { ReleaseEngine, ToolName, ToolResponse } from "@corpus-query-tool/engine";
-import { decodeLink, encodeLink } from "@corpus-query-tool/engine-api";
+import { decodeLink } from "@corpus-query-tool/engine-api";
 
 import { loadEngine } from "../lib/engine";
 import { useHash } from "../lib/useHash";
-
-const EXAMPLE_HASH = "#?tool=search_claims";
+import { ToolPanel } from "./ToolPanel";
+import { ViewPanel } from "./ViewPanel";
 
 export function Root() {
   const hash = useHash();
@@ -15,7 +15,20 @@ export function Root() {
   const [response, setResponse] = useState<ToolResponse<ToolName> | null>(null);
 
   useEffect(() => {
-    loadEngine().then(setEngine, (error: Error) => setLoadError(error.message));
+    // In dev, StrictMode runs effects twice: only one engine must be used, since
+    // the map is drawn again when the engine changes.
+    let current = true;
+    loadEngine().then(
+      (engine) => {
+        if (current) setEngine(engine);
+      },
+      (error: Error) => {
+        if (current) setLoadError(error.message);
+      },
+    );
+    return () => {
+      current = false;
+    };
   }, []);
 
   // TODO: check the release hash of public links
@@ -49,28 +62,18 @@ export function Root() {
     );
   }
 
-  if (!link) {
-    return (
-      <main className="container py-3">
-        <p>
-          No query in the URL. Try <a href={EXAMPLE_HASH}>{EXAMPLE_HASH}</a>.
-        </p>
-      </main>
-    );
-  }
-
   return (
-    <main className="container py-3">
-      {response && (
-        <>
-          <p className="font-monospace">{encodeLink({ query: response.query })}</p>
-          {response.ok ? (
-            <pre>{JSON.stringify(response.result, null, 2)}</pre>
-          ) : (
-            <div className="alert alert-danger">{response.error}</div>
-          )}
-        </>
-      )}
+    <main className="d-flex vh-100">
+      <section className="w-50 p-3 border-end overflow-auto">
+        <ToolPanel engine={engine} query={link && link.query} />
+      </section>
+      <section className="w-50 d-flex flex-column bg-white">
+        {link && response ? (
+          <ViewPanel response={response} />
+        ) : (
+          <p className="p-3">Choose a tool to see its result here.</p>
+        )}
+      </section>
     </main>
   );
 }

@@ -28,6 +28,8 @@ export const FILTERS = {
   ),
 };
 
+export const FILTER_NAMES = Object.keys(FILTERS);
+
 export type Filters = { [Name in keyof typeof FILTERS]: z.output<(typeof FILTERS)[Name]> };
 
 /**

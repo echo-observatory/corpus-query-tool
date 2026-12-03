@@ -7,7 +7,8 @@ The GUI is a generic tool. It carries no brand.
 It is sober and square, like a scientific instrument:
 
 - No rounded corners.
-- Two panels side by side: the map, and the query interface.
+- Two panels side by side, each one half of the page: the query on the left,
+  its result on the right.
 
 ## Colors
 
