@@ -1,3 +1,4 @@
+import { addParent } from "../links";
 import type { PointId, ZoneGraph, ZoneName } from "../types";
 import { round } from "./utils";
 
@@ -26,7 +27,7 @@ function countSharedPoints(pointZones: Map<PointId, ZoneName[]>): Map<ZoneName, 
  */
 export function addParentLinks(graph: ZoneGraph, pointZones: Map<PointId, ZoneName[]>): void {
   for (const [zone, counts] of countSharedPoints(pointZones)) {
-    let parent: ZoneName | null = null;
+    let parent = "";
     let most = 0;
     for (const [candidate, count] of counts) {
       if (count > most) {
@@ -36,7 +37,6 @@ export function addParentLinks(graph: ZoneGraph, pointZones: Map<PointId, ZoneNa
     }
 
     const share = round((most / graph.getNodeAttribute(zone, "points")) * 100, 0);
-    // With an explicit key, since the default ones are random.
-    graph.addDirectedEdgeWithKey(`${zone}->${parent}`, zone, parent, { type: "parent", share });
+    addParent(graph, zone, parent, share);
   }
 }
