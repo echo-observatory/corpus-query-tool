@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 
-import type { Engine, Query } from "@corpus-query-tool/engine-api";
+import { type Engine, type Query, formatForAgents } from "@corpus-query-tool/engine-api";
 
 /**
  * Exposes the engine's tools over MCP.
@@ -22,14 +22,8 @@ export function createMcpServer(engine: Engine): McpServer {
   mcp.server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const params = (request.params.arguments ?? {}) as Query["params"];
     const response = await engine.run({ tool: request.params.name, params });
-    if (!response.ok) {
-      return { isError: true, content: [{ type: "text", text: response.error }] };
-    }
-    // Only these fields: the engine also returns the ids of all selected
-    // claims, which are for the GUI.
-    // TODO: add the local and public links
-    const text = JSON.stringify({ query: response.query, result: response.result });
-    return { content: [{ type: "text", text }] };
+    const content = [{ type: "text", text: formatForAgents(response) }];
+    return response.ok ? { content } : { isError: true, content };
   });
 
   return mcp;

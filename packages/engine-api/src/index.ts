@@ -5,6 +5,7 @@
  */
 
 export { decodeLink, encodeLink, type Link } from "./links";
+export { formatForAgents } from "./text";
 
 export interface Manifest {
   // The version of this package the release was built with.
