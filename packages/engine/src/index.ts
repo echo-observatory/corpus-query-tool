@@ -6,6 +6,7 @@ import { TOOLS, type ToolName, type ToolQuery, type ToolResponse, isToolName } f
 export type { ClaimMap, MapPoint } from "./corpus";
 export { FILTER_NAMES } from "./filters";
 export { isResultOf } from "./tools";
+export { formatViewport, parseViewport, type Viewport } from "./viewport";
 export type { ToolInput, ToolName, ToolParams, ToolQuery, ToolResponse, ToolResult } from "./tools";
 
 /**

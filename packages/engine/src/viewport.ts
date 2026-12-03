@@ -22,13 +22,19 @@ export function parseViewport(text: string): Viewport {
   return { x, y, side };
 }
 
+// Canonical form: 1 decimal, like the positions of zones.
+export function formatViewport({ x, y, side }: Viewport): string {
+  return [x, y, side].map((value) => Math.round(value * 10) / 10).join(",");
+}
+
 export const viewportParam = z
   .string()
   .regex(FORMAT, 'Must be "x,y,side", such as "50,50,100"')
-  // Canonical form: 1 decimal, like the positions of zones.
-  .transform((text) => text.split(",").map((value) => Math.round(Number(value) * 10) / 10))
-  .refine(([x, y, side]) => x <= 100 && y <= 100 && side > 0 && side <= 100, "Must be in the map, from 0 to 100")
-  .transform((values) => values.join(","))
+  .transform((text) => formatViewport(parseViewport(text)))
+  .refine((text) => {
+    const { x, y, side } = parseViewport(text);
+    return x <= 100 && y <= 100 && side > 0 && side <= 100;
+  }, "Must be in the map, from 0 to 100")
   .default("50,50,100");
 
 export interface Position {

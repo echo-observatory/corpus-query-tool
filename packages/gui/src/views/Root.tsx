@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import type { ReleaseEngine, ToolName, ToolResponse } from "@corpus-query-tool/engine";
-import { decodeLink } from "@corpus-query-tool/engine-api";
+import { type Query, decodeLink, encodeLink } from "@corpus-query-tool/engine-api";
 
 import { loadEngine } from "../lib/engine";
 import { useHash } from "../lib/useHash";
@@ -46,6 +46,11 @@ export function Root() {
     };
   }, [engine, link]);
 
+  // Replaces the current URL: moving the map must not fill the browser history.
+  function changeQuery(query: Query) {
+    window.location.replace(encodeLink({ ...link, query }));
+  }
+
   if (loadError) {
     return (
       <main className="container py-3">
@@ -69,7 +74,7 @@ export function Root() {
       </section>
       <section className="w-50 d-flex flex-column bg-white">
         {link && response ? (
-          <ViewPanel engine={engine} response={response} />
+          <ViewPanel engine={engine} response={response} onQueryChange={changeQuery} />
         ) : (
           <p className="p-3">Choose a tool to see its result here.</p>
         )}

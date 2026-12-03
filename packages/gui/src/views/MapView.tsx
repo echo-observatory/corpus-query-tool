@@ -6,13 +6,19 @@ import type { Settings } from "sigma/settings";
 
 import type { ClaimMap } from "@corpus-query-tool/engine";
 
+import { MAX_RATIO, MIN_RATIO } from "../lib/camera";
 import { getClusterColors } from "../lib/clusterColors";
+import { MapCamera } from "./MapCamera";
 
 const SETTINGS: Partial<Settings> = {
   // The radius of claims is in map coordinates, as their positions: claims grow
   // with the map when zooming.
   itemSizesReference: "positions",
   zoomToSizeRatioFunction: (ratio) => ratio,
+  minCameraRatio: MIN_RATIO,
+  maxCameraRatio: MAX_RATIO,
+  // Viewports have no angle.
+  enableCameraRotation: false,
 };
 
 const OPTIONS = { settings: SETTINGS };
@@ -27,8 +33,20 @@ function buildGraph({ points }: ClaimMap): Graph {
   return graph;
 }
 
-export function MapView({ map }: { map: ClaimMap }) {
+export function MapView({
+  map,
+  viewport,
+  onViewportChange,
+}: {
+  map: ClaimMap;
+  viewport: string;
+  onViewportChange: (viewport: string) => void;
+}) {
   const graph = useMemo(() => buildGraph(map), [map]);
 
-  return <SigmaContainer graph={graph} options={OPTIONS} />;
+  return (
+    <SigmaContainer graph={graph} options={OPTIONS}>
+      <MapCamera viewport={viewport} onViewportChange={onViewportChange} />
+    </SigmaContainer>
+  );
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { type ReleaseEngine, type ToolName, type ToolResponse, isResultOf } from "@corpus-query-tool/engine";
-import { formatForAgents } from "@corpus-query-tool/engine-api";
+import { type Query, formatForAgents } from "@corpus-query-tool/engine-api";
 
 import { MapView } from "./MapView";
 
@@ -9,10 +9,17 @@ import { MapView } from "./MapView";
 const MODES = { gui: "GUI", verbatim: "Verbatim" };
 type Mode = keyof typeof MODES;
 
+interface ViewProps {
+  engine: ReleaseEngine;
+  response: ToolResponse<ToolName>;
+  // Interacting with a dataviz can change the query.
+  onQueryChange: (query: Query) => void;
+}
+
 /**
  * The output: the result of the query, for humans or exactly as agents get it.
  */
-export function ViewPanel({ engine, response }: { engine: ReleaseEngine; response: ToolResponse<ToolName> }) {
+export function ViewPanel({ engine, response, onQueryChange }: ViewProps) {
   const [mode, setMode] = useState<Mode>("gui");
 
   return (
@@ -37,17 +44,26 @@ export function ViewPanel({ engine, response }: { engine: ReleaseEngine; respons
         {mode === "verbatim" ? (
           <p className="p-3 font-monospace small text-break">{formatForAgents(response)}</p>
         ) : (
-          <ResultView engine={engine} response={response} />
+          <ResultView engine={engine} response={response} onQueryChange={onQueryChange} />
         )}
       </div>
     </>
   );
 }
 
-function ResultView({ engine, response }: { engine: ReleaseEngine; response: ToolResponse<ToolName> }) {
+function ResultView({ engine, response, onQueryChange }: ViewProps) {
   if (!response.ok) return <div className="alert alert-danger m-3">{response.error}</div>;
 
-  if (isResultOf(response, "map_claims")) return <MapView map={engine.map} />;
+  if (isResultOf(response, "map_claims")) {
+    const { tool, params } = response.query;
+    return (
+      <MapView
+        map={engine.map}
+        viewport={params.viewport}
+        onViewportChange={(viewport) => onQueryChange({ tool, params: { ...params, viewport } })}
+      />
+    );
+  }
 
   // TODO: show the claims as a list
   return <pre className="p-3">{JSON.stringify(response.result, null, 2)}</pre>;
