@@ -8,6 +8,8 @@ const MAX_COLORS = 15;
 export const NO_CLUSTER_COLOR = "#b9b4c3";
 // For the clusters beyond MAX_COLORS
 export const OTHER_CLUSTERS_COLOR = "#6e6580";
+// Lighter than the claims in no cluster, which can be selected
+export const UNSELECTED_COLOR = "#e6e3ea";
 
 /**
  * Gives the largest clusters their own color. The others share one.

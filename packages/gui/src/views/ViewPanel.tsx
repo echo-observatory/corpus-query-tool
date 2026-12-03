@@ -59,6 +59,7 @@ function ResultView({ engine, response, onQueryChange }: ViewProps) {
     return (
       <MapView
         map={engine.map}
+        selection={response.selection}
         viewport={params.viewport}
         onViewportChange={(viewport) => onQueryChange({ tool, params: { ...params, viewport } })}
       />
