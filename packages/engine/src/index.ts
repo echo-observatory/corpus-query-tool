@@ -1,8 +1,9 @@
 import type { Engine, EngineHost, Query } from "@corpus-query-tool/engine-api";
 
-import { loadCorpus } from "./corpus";
+import { type ClaimMap, loadCorpus } from "./corpus";
 import { TOOLS, type ToolName, type ToolQuery, type ToolResponse, isToolName } from "./tools";
 
+export type { ClaimMap, MapPoint } from "./corpus";
 export { isResultOf } from "./tools";
 export type { ToolInput, ToolName, ToolParams, ToolQuery, ToolResponse, ToolResult } from "./tools";
 
@@ -12,6 +13,11 @@ export type { ToolInput, ToolName, ToolParams, ToolQuery, ToolResponse, ToolResu
  * any release, see Engine in engine-api.
  */
 export interface ReleaseEngine extends Engine {
+  /**
+   * All claims and zones of the map, whatever the query. The GUI draws them.
+   */
+  map: ClaimMap;
+
   /**
    * Runs a query written in code: its params and its response are typed for
    * its tool.
@@ -43,6 +49,7 @@ export async function createEngine(host: EngineHost): Promise<ReleaseEngine> {
   }
 
   return {
+    map: corpus.map,
     describe: () => Object.values(TOOLS).map((tool) => tool.definition),
     run,
     runAny,

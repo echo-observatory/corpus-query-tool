@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { toMapCoordinates } from "../coordinates";
+import { getMapFrame, toMapCoordinates } from "../coordinates";
+
+describe("getMapFrame", () => {
+  it("finds the smallest square, centered on the points", () => {
+    const points = [
+      { id: "a", x: -10, y: 5 },
+      { id: "b", x: 10, y: 15 },
+    ];
+    expect(getMapFrame(points)).toEqual({ x: 0, y: 10, side: 20 });
+  });
+});
 
 describe("toMapCoordinates", () => {
   it("centers the points in a square from 0 to 100", () => {

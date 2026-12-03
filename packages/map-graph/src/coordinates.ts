@@ -6,10 +6,9 @@ function clamp(value: number): number {
 }
 
 /**
- * Converts positions to map coordinates: the smallest square holding all
- * points, centered on them, goes from 0 to 100 on both axes.
+ * Finds the smallest square holding all points, centered on them.
  */
-export function toMapCoordinates(points: Point[]): Point[] {
+export function getMapFrame(points: Point[]): { x: number; y: number; side: number } {
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
@@ -21,14 +20,23 @@ export function toMapCoordinates(points: Point[]): Point[] {
     maxY = Math.max(maxY, y);
   }
 
-  const centerX = (minX + maxX) / 2;
-  const centerY = (minY + maxY) / 2;
-  // When all points are at the same position, any side works.
-  const side = Math.max(maxX - minX, maxY - minY) || 1;
+  return {
+    x: (minX + maxX) / 2,
+    y: (minY + maxY) / 2,
+    // When all points are at the same position, any side works.
+    side: Math.max(maxX - minX, maxY - minY) || 1,
+  };
+}
 
+/**
+ * Converts positions to map coordinates: the frame of the points goes from 0 to
+ * 100 on both axes.
+ */
+export function toMapCoordinates(points: Point[]): Point[] {
+  const frame = getMapFrame(points);
   return points.map(({ id, x, y }) => ({
     id,
-    x: clamp(50 + ((x - centerX) / side) * 100),
-    y: clamp(50 + ((y - centerY) / side) * 100),
+    x: clamp(50 + ((x - frame.x) / frame.side) * 100),
+    y: clamp(50 + ((y - frame.y) / frame.side) * 100),
   }));
 }
