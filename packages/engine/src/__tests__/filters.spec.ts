@@ -45,10 +45,12 @@ describe("filters", () => {
     expect(await select({ zone: [], cluster: [] })).toEqual(["claim-1", "claim-2", "claim-3"]);
   });
 
-  it("returns the ids of all selected claims, not just one page", async () => {
+  it("returns the ids of all selected claims, whatever the tool and its params show of them", async () => {
     const engine = await createEngine(hostOf(FILES));
     const page = await engine.run({ tool: "search_claims", params: { cluster: [0, 1], limit: 1 } });
+    const map = await engine.run({ tool: "map_claims", params: { cluster: [0, 1], viewport: "5,5,11" } });
     expect(page).toMatchObject({ ok: true, selection: ["claim-1", "claim-3"] });
+    expect(map).toMatchObject({ ok: true, selection: ["claim-1", "claim-3"] });
   });
 
   it("sorts lists and removes duplicates", async () => {

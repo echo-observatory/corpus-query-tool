@@ -1,5 +1,5 @@
 import type { EngineHost } from "@corpus-query-tool/engine-api";
-import { type ZoneGraph, type ZoneName, readZoneGraph } from "@corpus-query-tool/map-graph";
+import { type ZoneGraph, type ZoneName, readZoneGraph, toMapCoordinates } from "@corpus-query-tool/map-graph";
 
 import { parseCsv } from "./csv";
 
@@ -19,6 +19,9 @@ export interface Claim {
 
 // A claim as drawn on the map. Not in Claim, which is what agents get.
 export interface MapPoint {
+  // In map coordinates, from 0 to 100
+  x: number;
+  y: number;
   // -1 for no cluster
   cluster: number;
   // One zone per zoom level, from the whole map to the closest zoom
@@ -48,10 +51,14 @@ async function readRows(host: EngineHost, path: string): Promise<Record<string, 
 }
 
 async function loadMap(host: EngineHost): Promise<ClaimMap> {
+  const rows = await readRows(host, "data/map.csv");
+  const positions = rows.map(({ id, x, y }) => ({ id, x: Number(x), y: Number(y) }));
+
   const points = new Map<string, MapPoint>();
-  for (const { id, cluster, zones } of await readRows(host, "data/map.csv")) {
-    points.set(id, { cluster: Number(cluster), zones: zones.split(" ") });
-  }
+  toMapCoordinates(positions).forEach(({ id, x, y }, index) => {
+    const { cluster, zones } = rows[index];
+    points.set(id, { x, y, cluster: Number(cluster), zones: zones.split(" ") });
+  });
 
   const zoneGraph = readZoneGraph(await new Response(await host.readFile("data/zones.gdf")).text());
 

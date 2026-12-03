@@ -37,7 +37,7 @@ export function defineTool<Name extends string, Params extends z.ZodRawShape, Re
   // Only the params of this tool
   params: Params;
   // Describes the selected claims.
-  execute: (selection: Claim[], params: z.output<z.ZodObject<Params>>) => Result;
+  execute: (corpus: Corpus, selection: Claim[], params: z.output<z.ZodObject<Params>>) => Result;
 }) {
   const schema = z.strictObject({ ...FILTERS, ...tool.params });
 
@@ -70,7 +70,7 @@ export function defineTool<Name extends string, Params extends z.ZodRawShape, Re
         ok: true,
         query: { tool: tool.name, params: parsed.data },
         selection: selection.map((claim) => claim.id),
-        result: tool.execute(selection, data),
+        result: tool.execute(corpus, selection, data),
       };
     },
   };

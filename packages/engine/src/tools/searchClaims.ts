@@ -21,7 +21,7 @@ export const searchClaims = defineTool({
       .transform((limit) => Math.min(limit, MAX_LIMIT))
       .describe(`Number of claims to return, at most ${MAX_LIMIT}.`),
   },
-  execute: (selection, { offset, limit }) => {
+  execute: (_corpus, selection, { offset, limit }) => {
     // TODO: Sort claims by date, then id
     return { total: selection.length, claims: selection.slice(offset, offset + limit) };
   },

@@ -27,11 +27,11 @@ describe("loadCorpus", () => {
     ]);
   });
 
-  it("loads the map: its points, and the zone graph", async () => {
+  it("loads the map: its points, in map coordinates, and the zone graph", async () => {
     const claims = "id,actor,text,from,to\nclaim-1,actor-1,First.,,\nclaim-2,actor-1,Second.,,\n";
     const corpus = await loadCorpus(hostOf({ ...MAP_FILES, "data/actors.csv": ACTORS, "data/claims.csv": claims }));
-    expect(corpus.map.points.get("claim-1")).toEqual({ cluster: 0, zones: ["A1", "B1"] });
-    expect(corpus.map.points.get("claim-2")).toEqual({ cluster: -1, zones: ["A1", "B2"] });
+    expect(corpus.map.points.get("claim-1")).toEqual({ x: 0, y: 0, cluster: 0, zones: ["A1", "B1"] });
+    expect(corpus.map.points.get("claim-2")).toMatchObject({ cluster: -1, zones: ["A1", "B2"] });
     expect(corpus.map.zoneGraph.nodes()).toEqual(["A1", "A2", "B1", "B2", "B3"]);
   });
 

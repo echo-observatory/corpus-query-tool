@@ -1,5 +1,6 @@
 import type { z } from "zod";
 
+import { mapClaims } from "./mapClaims";
 import { searchClaims } from "./searchClaims";
 import type { ToolError, ToolSuccess } from "./tool";
 
@@ -16,6 +17,7 @@ import type { ToolError, ToolSuccess } from "./tool";
 // All tools, keyed by their own name. All types below derive from it.
 export const TOOLS = {
   [searchClaims.name]: searchClaims,
+  [mapClaims.name]: mapClaims,
 };
 type Tools = typeof TOOLS;
 
@@ -49,6 +51,6 @@ export function isToolName(name: string): name is ToolName {
 export function isResultOf<N extends ToolName>(
   response: ToolResponse<ToolName>,
   tool: N,
-): response is Extract<ToolResponse<N>, { ok: true }> {
+): response is Extract<ToolResponse<ToolName>, { ok: true; query: { tool: N } }> {
   return response.ok && response.query.tool === tool;
 }
