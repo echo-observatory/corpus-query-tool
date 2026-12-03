@@ -27,7 +27,7 @@ describe("createMcpServer", () => {
     });
   });
 
-  it("returns the canonical query and the result", async () => {
+  it("returns the canonical query and the result, without the selection", async () => {
     const client = await connect();
     const response = await client.callTool({ name: "echo", arguments: { a: 1 } });
     expect(response).toEqual({

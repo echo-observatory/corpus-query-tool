@@ -25,6 +25,8 @@ export function createMcpServer(engine: Engine): McpServer {
     if (!response.ok) {
       return { isError: true, content: [{ type: "text", text: response.error }] };
     }
+    // Only these fields: the engine also returns the ids of all selected
+    // claims, which are for the GUI.
     // TODO: add the local and public links
     const text = JSON.stringify({ query: response.query, result: response.result });
     return { content: [{ type: "text", text }] };

@@ -24,7 +24,8 @@ describe("search_claims", () => {
   it("returns the canonical query with explicit defaults, the total and the claims", async () => {
     expect(await run({})).toEqual({
       ok: true,
-      query: { tool: "search_claims", params: { offset: 0, limit: 20 } },
+      query: { tool: "search_claims", params: { zone: [], cluster: [], offset: 0, limit: 20 } },
+      selection: ["claim-1", "claim-2", "claim-3"],
       result: {
         total: 3,
         claims: [
@@ -56,13 +57,13 @@ describe("search_claims", () => {
 
   it("returns one page, from offset and limit given as numbers or strings", async () => {
     const result = await run({ offset: "1", limit: 1 });
-    expect(result.query.params).toEqual({ offset: 1, limit: 1 });
+    expect(result.query.params).toMatchObject({ offset: 1, limit: 1 });
     expect(result.ok && result.result).toMatchObject({ total: 3, claims: [{ id: "claim-2" }] });
   });
 
   it("caps limit at 50", async () => {
     const result = await run({ limit: 80 });
-    expect(result.query.params).toEqual({ offset: 0, limit: 50 });
+    expect(result.query.params).toMatchObject({ offset: 0, limit: 50 });
   });
 });
 

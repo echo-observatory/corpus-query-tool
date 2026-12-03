@@ -1,24 +1,19 @@
 import { z } from "zod";
 
-import type { Query, ToolDefinition } from "@corpus-query-tool/engine-api";
+import type { Query } from "@corpus-query-tool/engine-api";
 
-import type { Corpus } from "../corpus";
+import type { Claim, Corpus } from "../corpus";
+import { FILTERS, type Filters, checkFilters, selectClaims } from "../filters";
 
 export type ToolSuccess<Name extends string, Params, Result> = {
   ok: true;
   query: { tool: Name; params: Params };
+  // Ids of all selected claims, for the GUI. Agents only get the result.
+  selection: string[];
   result: Result;
 };
 
 export type ToolError = { ok: false; query: Query; error: string };
-
-export interface Tool<Name extends string, Schema extends z.ZodType<Query["params"]>, Result> {
-  name: Name;
-  definition: ToolDefinition;
-  // Zod schema of the params, read only by the types ToolInput and ToolParams.
-  params: Schema;
-  run(corpus: Corpus, params: Query["params"]): ToolSuccess<Name, z.output<Schema>, Result> | ToolError;
-}
 
 // Joins Zod issues into one message, naming the parameter at fault.
 function formatError(error: z.ZodError): string {
@@ -31,34 +26,51 @@ function formatError(error: z.ZodError): string {
 }
 
 /**
- * Builds a tool from a Zod schema of its parameters:
- * The schema validates queries, gives their canonical form, and gives the JSON Schema for MCP.
+ * Builds a tool. Every tool selects claims with the common filters, then
+ * describes the selection: the filters are added to the params of the tool.
+ * The schema of all params validates queries, gives their canonical form, and
+ * gives the JSON Schema for MCP.
  */
-export function defineTool<Name extends string, Schema extends z.ZodType<Query["params"]>, Result>(tool: {
+export function defineTool<Name extends string, Params extends z.ZodRawShape, Result>(tool: {
   name: Name;
   description: string;
-  params: Schema;
-  execute: (corpus: Corpus, params: z.output<Schema>) => Result;
-}): Tool<Name, Schema, Result> {
+  // Only the params of this tool
+  params: Params;
+  // Describes the selected claims.
+  execute: (selection: Claim[], params: z.output<z.ZodObject<Params>>) => Result;
+}) {
+  const schema = z.strictObject({ ...FILTERS, ...tool.params });
+
   return {
     name: tool.name,
-    params: tool.params,
+    // Read only by the types ToolInput and ToolParams.
+    params: schema,
     definition: {
       name: tool.name,
       description: tool.description,
       // MCP expects the params as agents send them:
       // `io: "input"` describes the schema before defaults and transforms
-      inputSchema: z.toJSONSchema(tool.params, { io: "input" }),
+      inputSchema: z.toJSONSchema(schema, { io: "input" }),
     },
-    run(corpus, params) {
-      const parsed = tool.params.safeParse(params);
+    run(corpus: Corpus, params: Query["params"]): ToolSuccess<Name, z.output<typeof schema>, Result> | ToolError {
+      const parsed = schema.safeParse(params);
       if (!parsed.success) {
         return { ok: false, query: { tool: tool.name, params }, error: formatError(parsed.error) };
       }
+
+      // Sound: the schema is made of both, but TypeScript cannot follow it
+      // through the generic Params.
+      const data = parsed.data as Filters & z.output<z.ZodObject<Params>>;
+
+      const error = checkFilters(corpus, data);
+      if (error) return { ok: false, query: { tool: tool.name, params }, error };
+
+      const selection = selectClaims(corpus, data);
       return {
         ok: true,
         query: { tool: tool.name, params: parsed.data },
-        result: tool.execute(corpus, parsed.data),
+        selection: selection.map((claim) => claim.id),
+        result: tool.execute(selection, data),
       };
     },
   };
