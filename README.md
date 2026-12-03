@@ -31,6 +31,9 @@ inferred actors and the claim map.
 - `packages/engine-api`: the stable API between engines and the programs that
   run them. It decides whether a Mode B server can run a given release, even
   one built years apart. It strictly follows semver.
+- `packages/map-graph`: sums up a 2D point cloud, such as the claim map, as a
+  graph of zones, so that agents and humans can read the same map. Pure
+  logic, no IO. For now, it only cuts the map into zones.
 - `packages/engine`: answers queries. Pure logic, no IO. Embedded in the GUI
   and the servers, and bundled into each release as `engine.js`.
 - `packages/gui`: the web GUI. Shows one query and its result.

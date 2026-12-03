@@ -3,6 +3,7 @@
   "files": [],
   "references": [
     { "path": "./packages/engine-api" },
+    { "path": "./packages/map-graph" },
     { "path": "./packages/engine" },
     { "path": "./packages/gui" },
     { "path": "./packages/server" },

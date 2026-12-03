@@ -45,6 +45,7 @@
   "preconstruct": {
     "packages": [
       "packages/engine-api",
+      "packages/map-graph",
       "packages/engine",
       "packages/server",
       "packages/builder"

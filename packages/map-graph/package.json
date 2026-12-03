@@ -1,0 +1,24 @@
+{
+  "name": "@corpus-query-tool/map-graph",
+  "version": "0.0.0",
+  "description": "Sums up a 2D point cloud as a graph of zones. Pure logic: no IO.",
+  "main": "dist/corpus-query-tool-map-graph.cjs.js",
+  "module": "dist/corpus-query-tool-map-graph.esm.js",
+  "files": [
+    "/dist"
+  ],
+  "sideEffects": false,
+  "preconstruct": {
+    "entrypoints": [
+      "index.ts"
+    ]
+  },
+  "exports": {
+    ".": {
+      "module": "./dist/corpus-query-tool-map-graph.esm.js",
+      "import": "./dist/corpus-query-tool-map-graph.cjs.mjs",
+      "default": "./dist/corpus-query-tool-map-graph.cjs.js"
+    },
+    "./package.json": "./package.json"
+  }
+}
