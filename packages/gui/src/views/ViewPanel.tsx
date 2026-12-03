@@ -1,7 +1,9 @@
 import { useState } from "react";
 
-import type { ToolName, ToolResponse } from "@corpus-query-tool/engine";
+import { type ReleaseEngine, type ToolName, type ToolResponse, isResultOf } from "@corpus-query-tool/engine";
 import { formatForAgents } from "@corpus-query-tool/engine-api";
+
+import { MapView } from "./MapView";
 
 // TODO: add the augmented mode, for the tools that have it
 const MODES = { gui: "GUI", verbatim: "Verbatim" };
@@ -10,7 +12,7 @@ type Mode = keyof typeof MODES;
 /**
  * The output: the result of the query, for humans or exactly as agents get it.
  */
-export function ViewPanel({ response }: { response: ToolResponse<ToolName> }) {
+export function ViewPanel({ engine, response }: { engine: ReleaseEngine; response: ToolResponse<ToolName> }) {
   const [mode, setMode] = useState<Mode>("gui");
 
   return (
@@ -35,16 +37,18 @@ export function ViewPanel({ response }: { response: ToolResponse<ToolName> }) {
         {mode === "verbatim" ? (
           <p className="p-3 font-monospace small text-break">{formatForAgents(response)}</p>
         ) : (
-          <ResultView response={response} />
+          <ResultView engine={engine} response={response} />
         )}
       </div>
     </>
   );
 }
 
-function ResultView({ response }: { response: ToolResponse<ToolName> }) {
+function ResultView({ engine, response }: { engine: ReleaseEngine; response: ToolResponse<ToolName> }) {
   if (!response.ok) return <div className="alert alert-danger m-3">{response.error}</div>;
 
-  // TODO: show a dataviz for each tool
+  if (isResultOf(response, "map_claims")) return <MapView map={engine.map} />;
+
+  // TODO: show the claims as a list
   return <pre className="p-3">{JSON.stringify(response.result, null, 2)}</pre>;
 }

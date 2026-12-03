@@ -13,6 +13,7 @@
     "@corpus-query-tool/engine-api": "0.0.0",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@react-sigma/core": "^6.0.0",
     "bootstrap": "^5.3.9",
     "graphology": "^0.26.0",
     "iwanthue": "^2.1.1",

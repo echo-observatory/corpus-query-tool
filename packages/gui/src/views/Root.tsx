@@ -69,7 +69,7 @@ export function Root() {
       </section>
       <section className="w-50 d-flex flex-column bg-white">
         {link && response ? (
-          <ViewPanel response={response} />
+          <ViewPanel engine={engine} response={response} />
         ) : (
           <p className="p-3">Choose a tool to see its result here.</p>
         )}
