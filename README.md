@@ -33,7 +33,7 @@ inferred actors and the claim map.
   one built years apart. It strictly follows semver.
 - `packages/map-graph`: sums up a 2D point cloud, such as the claim map, as a
   graph of zones, so that agents and humans can read the same map. Pure
-  logic, no IO. For now, it only cuts the map into zones.
+  logic, no IO.
 - `packages/engine`: answers queries. Pure logic, no IO. Embedded in the GUI
   and the servers, and bundled into each release as `engine.js`.
 - `packages/gui`: the web GUI. Shows one query and its result.

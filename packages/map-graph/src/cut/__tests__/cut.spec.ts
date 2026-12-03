@@ -1,18 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import exampleMap from "../../../../../examples/wikinews-tech-500/data/claim_map.csv?raw";
+import { readExample, square } from "../../__tests__/utils";
 import { toMapCoordinates } from "../../coordinates";
 import type { Point } from "../../types";
 import { type CutSettings, cutZones } from "../index";
-
-// 25 points, on a 5 x 5 square.
-function square(name: string, x: number, y: number): Point[] {
-  const points: Point[] = [];
-  for (let i = 0; i < 5; i++) {
-    for (let j = 0; j < 5; j++) points.push({ id: `${name}-${i}-${j}`, x: x + i, y: y + j });
-  }
-  return points;
-}
 
 const BOTTOM_LEFT = square("bottom-left", 0, 0);
 const TOP_RIGHT = square("top-right", 96, 96);
@@ -27,34 +18,22 @@ function line(x: number, y: number): Point[] {
 // Number of points of each zone, the largest first.
 function zoneSizes(points: Point[], zoom: number, settings?: Partial<CutSettings>): number[] {
   const sizes = new Map<number, number>();
-  for (const zone of cutZones(toMapCoordinates(points), zoom, settings).values()) {
+  for (const zone of cutZones(toMapCoordinates(points), zoom, settings).pointZones.values()) {
     sizes.set(zone, (sizes.get(zone) ?? 0) + 1);
   }
   return [...sizes.values()].sort((a, b) => b - a);
 }
 
-function readExample(): Point[] {
-  const [header, ...rows] = exampleMap.trim().split(/\r?\n/);
-  const columns = header.split(",");
-  return rows.map((row) => {
-    const values = row.split(",");
-    return {
-      id: values[columns.indexOf("claim_id")],
-      x: Number(values[columns.indexOf("x")]),
-      y: Number(values[columns.indexOf("y")]),
-    };
-  });
-}
-
 describe("cutZones", () => {
   it("separates distant groups", () => {
-    const zones = cutZones(toMapCoordinates([...BOTTOM_LEFT, ...TOP_RIGHT]), 1);
+    const { pointZones: zones, frontiers } = cutZones(toMapCoordinates([...BOTTOM_LEFT, ...TOP_RIGHT]), 1);
     const bottomLeftZones = new Set(BOTTOM_LEFT.map((point) => zones.get(point.id)));
     const topRightZones = new Set(TOP_RIGHT.map((point) => zones.get(point.id)));
     expect(zones.size).toBe(50);
     expect(bottomLeftZones.size).toBe(1);
     expect(topRightZones.size).toBe(1);
     expect(bottomLeftZones).not.toEqual(topRightZones);
+    expect(frontiers).toEqual([]);
   });
 
   it("merges a small zone into its neighbor", () => {

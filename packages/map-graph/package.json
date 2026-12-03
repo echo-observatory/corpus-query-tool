@@ -20,5 +20,8 @@
       "default": "./dist/corpus-query-tool-map-graph.cjs.js"
     },
     "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "graphology": "^0.26.0"
   }
 }

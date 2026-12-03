@@ -18,6 +18,7 @@ const DEFAULT_DENSITY_GRID_SETTINGS: DensityGridSettings = {
 
 export interface DensityGrid {
   size: number;
+  cellsPerBandwidth: number;
   // Flat matrix of the density of each cell
   density: Float64Array;
   // Cell of each point
@@ -94,5 +95,5 @@ export function computeDensity(
     counts[cell]++;
   }
 
-  return { size, density: blur(counts, size, settings), pointCells };
+  return { size, cellsPerBandwidth, density: blur(counts, size, settings), pointCells };
 }

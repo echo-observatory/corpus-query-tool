@@ -1,9 +1,17 @@
 import type { Point, PointId, ZoneId } from "../types";
+import type { Border } from "./borders";
 import { type DensityGridSettings, computeDensity } from "./density";
+import { type FrontiersSettings, findFrontiers } from "./frontiers";
 import { type MergeSettings, mergeSmallZones } from "./merge";
 import { findZones } from "./zones";
 
-export type CutSettings = DensityGridSettings & MergeSettings;
+export type CutSettings = DensityGridSettings & MergeSettings & FrontiersSettings;
+
+export interface Cut {
+  pointZones: Map<PointId, ZoneId>;
+  // Borders between the zones that really touch
+  frontiers: Border[];
+}
 
 /**
  * Cuts the map into zones, at one zoom level. Each point is in one zone.
@@ -12,14 +20,16 @@ export type CutSettings = DensityGridSettings & MergeSettings;
  * 2. Find the density peaks: each one gives a zone (zones.ts).
  * 3. Merge the smallest zones into their neighbors (merge.ts), looking at the
  *    borders between them (borders.ts).
+ * 4. Find which zones really touch (frontiers.ts).
  *
  * Points must be in map coordinates (../coordinates.ts).
  */
-export function cutZones(points: Point[], zoom: number, settings: Partial<CutSettings> = {}): Map<PointId, ZoneId> {
+export function cutZones(points: Point[], zoom: number, settings: Partial<CutSettings> = {}): Cut {
   const densityGrid = computeDensity(points, zoom, settings);
   const zoneGrid = mergeSmallZones(densityGrid, findZones(densityGrid), settings);
 
   const pointZones = new Map<PointId, ZoneId>();
   for (const [point, cell] of densityGrid.pointCells) pointZones.set(point, zoneGrid.cellZones[cell]);
-  return pointZones;
+
+  return { pointZones, frontiers: findFrontiers(densityGrid, zoneGrid, settings) };
 }
