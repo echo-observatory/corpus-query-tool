@@ -2,10 +2,11 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import type { Query } from "@corpus-query-tool/engine-api";
 
-import { hostOf } from "../../__tests__/utils";
+import { MAP_FILES, hostOf } from "../../__tests__/utils";
 import { type ToolInput, createEngine, isResultOf } from "../../index";
 
 const FILES = {
+  ...MAP_FILES,
   "data/actors.csv": "id,name,kind\nactor-1,Alice,person\n",
   "data/claims.csv":
     "id,actor,text,from,to\n" +

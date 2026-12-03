@@ -1,4 +1,5 @@
 import type { EngineHost } from "@corpus-query-tool/engine-api";
+import { type ZoneGraph, type ZoneName, readZoneGraph } from "@corpus-query-tool/map-graph";
 
 import { parseCsv } from "./csv";
 
@@ -16,8 +17,23 @@ export interface Claim {
   to: string | null;
 }
 
+// A claim as drawn on the map. Not in Claim, which is what agents get.
+export interface MapPoint {
+  // -1 for no cluster
+  cluster: number;
+  // One zone per zoom level, from the whole map to the closest zoom
+  zones: ZoneName[];
+}
+
+export interface ClaimMap {
+  // Keyed by claim id
+  points: Map<string, MapPoint>;
+  zoneGraph: ZoneGraph;
+}
+
 export interface Corpus {
   claims: Claim[];
+  map: ClaimMap;
 }
 
 async function readRows(host: EngineHost, path: string): Promise<Record<string, string>[]> {
@@ -29,6 +45,17 @@ async function readRows(host: EngineHost, path: string): Promise<Record<string, 
     rows.push(value);
   }
   return rows;
+}
+
+async function loadMap(host: EngineHost): Promise<ClaimMap> {
+  const points = new Map<string, MapPoint>();
+  for (const { id, cluster, zones } of await readRows(host, "data/map.csv")) {
+    points.set(id, { cluster: Number(cluster), zones: zones.split(" ") });
+  }
+
+  const zoneGraph = readZoneGraph(await new Response(await host.readFile("data/zones.gdf")).text());
+
+  return { points, zoneGraph };
 }
 
 export async function loadCorpus(host: EngineHost): Promise<Corpus> {
@@ -44,5 +71,10 @@ export async function loadCorpus(host: EngineHost): Promise<Corpus> {
     claims.push({ id: row.id, actor, text: row.text, from: row.from || null, to: row.to || null });
   }
 
-  return { claims };
+  const map = await loadMap(host);
+  for (const { id } of claims) {
+    if (!map.points.has(id)) throw new Error(`Claim "${id}" is not on the map.`);
+  }
+
+  return { claims, map };
 }

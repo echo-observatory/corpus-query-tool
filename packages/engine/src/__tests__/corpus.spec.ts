@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { loadCorpus } from "../corpus";
-import { hostOf } from "./utils";
+import { MAP_FILES, hostOf } from "./utils";
 
 const ACTORS = "id,name,kind\nactor-1,Alice,person\nactor-2,Acme,\n";
 
 describe("loadCorpus", () => {
   it("loads claims with their actor, and null for missing values", async () => {
     const claims = "id,actor,text,from,to\nclaim-1,actor-1,First.,2020-01-01,2020-01-10\nclaim-2,actor-2,Second.,,\n";
-    const corpus = await loadCorpus(hostOf({ "data/actors.csv": ACTORS, "data/claims.csv": claims }));
+    const corpus = await loadCorpus(hostOf({ ...MAP_FILES, "data/actors.csv": ACTORS, "data/claims.csv": claims }));
     expect(corpus.claims).toEqual([
       {
         id: "claim-1",
@@ -25,6 +25,21 @@ describe("loadCorpus", () => {
         to: null,
       },
     ]);
+  });
+
+  it("loads the map: its points, and the zone graph", async () => {
+    const claims = "id,actor,text,from,to\nclaim-1,actor-1,First.,,\nclaim-2,actor-1,Second.,,\n";
+    const corpus = await loadCorpus(hostOf({ ...MAP_FILES, "data/actors.csv": ACTORS, "data/claims.csv": claims }));
+    expect(corpus.map.points.get("claim-1")).toEqual({ cluster: 0, zones: ["A1", "B1"] });
+    expect(corpus.map.points.get("claim-2")).toEqual({ cluster: -1, zones: ["A1", "B2"] });
+    expect(corpus.map.zoneGraph.nodes()).toEqual(["A1", "A2", "B1", "B2", "B3"]);
+  });
+
+  it("fails on a claim that is not on the map", async () => {
+    const claims = "id,actor,text,from,to\nclaim-4,actor-1,Text.,,\n";
+    await expect(
+      loadCorpus(hostOf({ ...MAP_FILES, "data/actors.csv": ACTORS, "data/claims.csv": claims })),
+    ).rejects.toThrow('Claim "claim-4" is not on the map.');
   });
 
   it("fails on a claim with an unknown actor", async () => {

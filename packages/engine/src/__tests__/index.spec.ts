@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { createEngine } from "../index";
-import { hostOf } from "./utils";
+import { MAP_FILES, hostOf } from "./utils";
 
 const FILES = {
+  ...MAP_FILES,
   "data/actors.csv": "id,name,kind\nactor-1,Alice,person\n",
   "data/claims.csv": "id,actor,text,from,to\nclaim-1,actor-1,Text.,,\n",
 };
