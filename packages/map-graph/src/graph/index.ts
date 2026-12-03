@@ -2,6 +2,7 @@ import Graph from "graphology";
 
 import { toMapCoordinates } from "../coordinates";
 import { type CutSettings, cutZones } from "../cut";
+import { getLevelName, getLevelZoom } from "../levels";
 import type { LinkAttributes, Point, PointId, ZoneAttributes, ZoneGraph, ZoneId, ZoneName } from "../types";
 import { addFrontierLinks } from "./frontiers";
 import { type MeasuresSettings, measureZone } from "./measures";
@@ -37,8 +38,8 @@ function groupByZone(points: Point[], zoneIds: Map<PointId, ZoneId>): Point[][] 
 }
 
 /**
- * Sums up a point cloud as a graph of zones, at several zoom levels. Each level
- * zooms in by the square root of 2: 1, 1.4, 2, 2.8, 4...
+ * Sums up a point cloud as a graph of zones, at several zoom levels (see
+ * levels.ts).
  */
 export function buildZoneGraph(points: Point[], optSettings: Partial<ZoneGraphSettings> = {}): ZoneGraphResult {
   const { levels } = { ...DEFAULT_LEVELS_SETTINGS, ...optSettings };
@@ -52,8 +53,8 @@ export function buildZoneGraph(points: Point[], optSettings: Partial<ZoneGraphSe
   for (const { id } of mapPoints) pointZones.set(id, []);
 
   for (let i = 0; i < levels; i++) {
-    const level = String.fromCharCode("A".charCodeAt(0) + i);
-    const zoom = 2 ** (i / 2);
+    const level = getLevelName(i);
+    const zoom = getLevelZoom(i);
 
     // Zones are found in the order of their lowest point id, and the sort is
     // stable: this id decides between zones of the same size.

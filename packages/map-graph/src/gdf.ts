@@ -1,7 +1,7 @@
 /**
- * Reads and writes zone graphs in GDF: a CSV table of nodes, then a CSV table of
- * edges, each with a typed header. Values are never quoted: they are numbers,
- * zone names and link types.
+ * Reads and writes graphs in GDF: a CSV table of nodes, then a CSV table of
+ * edges, each with a typed header. Values are never quoted: they must not have
+ * commas, quotes or line breaks.
  * See https://docs.gephi.org/desktop/User_Manual/Import/GDF_File_Format/
  */
 import Graph from "graphology";
@@ -12,27 +12,37 @@ import type { LinkAttributes, ZoneAttributes, ZoneGraph } from "./types";
 const NODES_PREFIX = "nodedef>";
 const EDGES_PREFIX = "edgedef>";
 
-const NODES_HEADER =
+const NODE_COLUMNS =
   "name VARCHAR,level VARCHAR,x DOUBLE,y DOUBLE,radius DOUBLE,points INTEGER,spacing DOUBLE,spacing_core DOUBLE";
 // Frontiers have no share, and parent links have no density.
-const EDGES_HEADER = "node1 VARCHAR,node2 VARCHAR,type VARCHAR,density INTEGER,share INTEGER";
+const EDGE_COLUMNS = "node1 VARCHAR,node2 VARCHAR,type VARCHAR,density INTEGER,share INTEGER";
+
+export interface GdfTable {
+  // Names and types, such as "name VARCHAR,x DOUBLE"
+  columns: string;
+  rows: (string | number)[][];
+}
+
+export function writeGdf(nodes: GdfTable, edges: GdfTable): string {
+  const lines = [
+    NODES_PREFIX + nodes.columns,
+    ...nodes.rows.map((row) => row.join(",")),
+    EDGES_PREFIX + edges.columns,
+    ...edges.rows.map((row) => row.join(",")),
+  ];
+  return lines.join("\n") + "\n";
+}
 
 export function writeZoneGraph(graph: ZoneGraph): string {
-  const lines: string[] = [];
-
-  lines.push(NODES_PREFIX + NODES_HEADER);
-  graph.forEachNode((name, { level, x, y, radius, points, spacing, spacing_core }) => {
-    lines.push([name, level, x, y, radius, points, spacing, spacing_core].join(","));
+  const nodes = graph.mapNodes((name, { level, x, y, radius, points, spacing, spacing_core }) => {
+    return [name, level, x, y, radius, points, spacing, spacing_core];
   });
-
-  lines.push(EDGES_PREFIX + EDGES_HEADER);
-  graph.forEachEdge((_key, link, source, target) => {
+  const edges = graph.mapEdges((_key, link, source, target) => {
     const density = link.type === "frontier" ? link.density : "";
     const share = link.type === "parent" ? link.share : "";
-    lines.push([source, target, link.type, density, share].join(","));
+    return [source, target, link.type, density, share];
   });
-
-  return lines.join("\n") + "\n";
+  return writeGdf({ columns: NODE_COLUMNS, rows: nodes }, { columns: EDGE_COLUMNS, rows: edges });
 }
 
 /**
@@ -40,8 +50,8 @@ export function writeZoneGraph(graph: ZoneGraph): string {
  */
 export function readZoneGraph(gdf: string): ZoneGraph {
   const [nodesHeader, ...lines] = gdf.trimEnd().split("\n");
-  const edgesStart = lines.indexOf(EDGES_PREFIX + EDGES_HEADER);
-  if (nodesHeader !== NODES_PREFIX + NODES_HEADER || edgesStart === -1) {
+  const edgesStart = lines.indexOf(EDGES_PREFIX + EDGE_COLUMNS);
+  if (nodesHeader !== NODES_PREFIX + NODE_COLUMNS || edgesStart === -1) {
     throw new Error("The GDF text is not a zone graph: its headers are not the expected ones.");
   }
 
