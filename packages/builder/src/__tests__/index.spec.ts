@@ -59,11 +59,34 @@ async function snapshotZip(files: Record<string, string>): Promise<string> {
 
 async function readRelease(out: string): Promise<Record<string, string>> {
   const release: Record<string, string> = {};
-  for (const file of ["corpus.json", "actors.csv", "claims.csv", "map.csv"]) {
+  for (const file of ["corpus.json", "actors.csv", "claims.csv", "map.csv", "zones.gdf"]) {
     release[file] = await readFile(join(out, "data", file), "utf8");
   }
   return release;
 }
+
+// Each claim is alone in its zone, at all levels.
+const ZONES_GDF = `nodedef>name VARCHAR,level VARCHAR,x DOUBLE,y DOUBLE,radius DOUBLE,points INTEGER,spacing DOUBLE,spacing_core DOUBLE
+A1,A,37.5,0,0,1,1,1
+A2,A,62.5,100,0,1,1,1
+B1,B,37.5,0,0,1,1,1
+B2,B,62.5,100,0,1,1,1
+C1,C,37.5,0,0,1,1,1
+C2,C,62.5,100,0,1,1,1
+D1,D,37.5,0,0,1,1,1
+D2,D,62.5,100,0,1,1,1
+E1,E,37.5,0,0,1,1,1
+E2,E,62.5,100,0,1,1,1
+edgedef>node1 VARCHAR,node2 VARCHAR,type VARCHAR,density INTEGER,share INTEGER
+B1,A1,parent,,100
+C1,B1,parent,,100
+D1,C1,parent,,100
+E1,D1,parent,,100
+B2,A2,parent,,100
+C2,B2,parent,,100
+D2,C2,parent,,100
+E2,D2,parent,,100
+`;
 
 const EXPECTED = {
   "corpus.json":
@@ -91,7 +114,8 @@ const EXPECTED = {
     ) + "\n",
   "actors.csv": "id,name,kind\r\na1,Alice,person\r\na2,Acme,\r\n",
   "claims.csv": 'id,actor,text,from,to,score\r\nc1,a1,"Hello, world",,,0.5\r\nc2,a2,"Say ""hi""",,,\r\n',
-  "map.csv": "id,x,y,radius,cluster\r\nc1,1.5,-2,0.1,0\r\nc2,3,4,0.1,-1\r\n",
+  "map.csv": "id,x,y,radius,cluster,zones\r\nc1,1.5,-2,0.1,0,A1 B1 C1 D1 E1\r\nc2,3,4,0.1,-1,A2 B2 C2 D2 E2\r\n",
+  "zones.gdf": ZONES_GDF,
 };
 
 describe("buildRelease", () => {

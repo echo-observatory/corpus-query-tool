@@ -2,6 +2,7 @@ import { mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { fieldsOf, readDescriptor } from "./descriptor";
+import { writeMap } from "./map";
 import { openSnapshot } from "./snapshot";
 import { columnsOf, convertTable, describeColumns } from "./tables";
 
@@ -30,14 +31,6 @@ const ACTOR_FIELDS = {
   id: "id",
   canonical_name: "name",
   kind: "kind",
-};
-// claim_map is not a standard table: only its known columns are kept.
-const MAP_COLUMNS = {
-  claim_id: "id",
-  x: "x",
-  y: "y",
-  radius: "radius",
-  cluster: "cluster",
 };
 
 /**
@@ -80,7 +73,7 @@ async function writeRelease(path: string, folder: string): Promise<void> {
   await writeFile(join(data, "corpus.json"), JSON.stringify(corpus, null, 2) + "\n");
   await convertTable(snapshot, "data/inferred_actors.csv", join(data, "actors.csv"), actorColumns);
   await convertTable(snapshot, "data/inferred_claims.csv", join(data, "claims.csv"), claimColumns);
-  await convertTable(snapshot, "data/claim_map.csv", join(data, "map.csv"), MAP_COLUMNS);
+  await writeMap(snapshot, data);
 }
 
 /**

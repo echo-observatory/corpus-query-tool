@@ -39,6 +39,16 @@ export function describeColumns(fields: Field[], columns: Columns): Field[] {
 }
 
 /**
+ * Reads the rows of a snapshot table, keyed by column name.
+ */
+export function readTable(snapshot: Snapshot, source: SnapshotFile): ReadableStream<Record<string, string>> {
+  return snapshot
+    .readFile(source)
+    .pipeThrough(new TextDecoderStream())
+    .pipeThrough(new CsvParseStream({ skipFirstRow: true }));
+}
+
+/**
  * Copies a snapshot table to a release CSV file, keeping and renaming the
  * given columns. Values are copied as they are.
  */
@@ -49,10 +59,7 @@ export async function convertTable(
   columns: Columns,
 ): Promise<void> {
   const entries = Object.entries(columns);
-  await snapshot
-    .readFile(source)
-    .pipeThrough(new TextDecoderStream())
-    .pipeThrough(new CsvParseStream({ skipFirstRow: true }))
+  await readTable(snapshot, source)
     .pipeThrough(
       new TransformStream<Record<string, string>, Record<string, string>>({
         transform(row, controller) {

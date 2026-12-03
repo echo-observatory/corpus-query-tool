@@ -86,7 +86,7 @@ reads, so its `datapackage.json` lists resources that are not there.
 ### Dev mode
 
 `npm install` builds the example corpus into `.dev/release`. After a change
-to the builder or to the example corpus, build it again with
+to the builder, to `map-graph` or to the example corpus, build it again with
 `npm run build-example`, then restart `npm run dev`.
 
 `npm run dev` runs two processes:
