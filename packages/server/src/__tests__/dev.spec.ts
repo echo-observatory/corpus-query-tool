@@ -6,21 +6,22 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startDevServer } from "../dev";
 import { echoEngine } from "./utils";
 
+const release = {
+  manifest: {
+    engine_api_version: "0.0.0",
+    corpus: { id: "test", name: "Test", version: "1" },
+    files: [],
+    release_hash: "hash",
+  },
+  engine: echoEngine,
+  folder: "unused",
+};
+
 describe("startDevServer", () => {
   let server: Awaited<ReturnType<typeof startDevServer>>;
   let url: string;
 
   beforeAll(async () => {
-    const release = {
-      manifest: {
-        engine_api_version: "0.0.0",
-        corpus: { id: "test", name: "Test", version: "1" },
-        files: [],
-        release_hash: "hash",
-      },
-      engine: echoEngine,
-      folder: "unused",
-    };
     server = await startDevServer({ release, port: 0 });
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
@@ -52,6 +53,11 @@ describe("startDevServer", () => {
         },
       ],
     });
+  });
+
+  it("rejects when the port is already used", async () => {
+    const { port } = server.address() as AddressInfo;
+    await expect(startDevServer({ release, port })).rejects.toThrow("EADDRINUSE");
   });
 
   it("answers 404 outside /mcp", async () => {
