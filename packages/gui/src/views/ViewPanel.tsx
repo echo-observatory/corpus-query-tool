@@ -1,18 +1,17 @@
 import { useState } from "react";
 
-import { type ReleaseEngine, type ToolName, type ToolResponse, isResultOf } from "@corpus-query-tool/engine";
+import { type ToolName, type ToolResponse, isResultOf } from "@corpus-query-tool/engine";
 import type { Query } from "@corpus-query-tool/engine-api";
 
+import type { Release } from "../lib/engine";
+import { DEFAULT_STEPS, MAP_STEPS, type MapStep, STEPS, type Step } from "../lib/steps";
 import { ClaimList } from "./ClaimList";
+import { MapLegend } from "./MapLegend";
 import { MapView } from "./MapView";
 import { VerbatimView } from "./VerbatimView";
 
-// TODO: add the augmented mode, for the tools that have it
-const MODES = { gui: "GUI", verbatim: "Verbatim" };
-type Mode = keyof typeof MODES;
-
 interface ViewProps {
-  engine: ReleaseEngine;
+  release: Release;
   response: ToolResponse<ToolName>;
   // Interacting with a dataviz can change the query.
   onQueryChange: (query: Query) => void;
@@ -21,48 +20,56 @@ interface ViewProps {
 /**
  * The output: the result of the query, for humans or as agents get it.
  */
-export function ViewPanel({ engine, response, onQueryChange }: ViewProps) {
-  const [mode, setMode] = useState<Mode>("gui");
+export function ViewPanel({ release, response, onQueryChange }: ViewProps) {
+  const [chosenStep, setStep] = useState<Step>("claims");
+
+  const steps = response.query.tool === "map_claims" ? MAP_STEPS : DEFAULT_STEPS;
+  const step = steps.includes(chosenStep) ? chosenStep : "claims";
 
   return (
     <>
       <div className="p-3 border-bottom">
-        <div className="btn-group btn-group-sm" role="group" aria-label="Output mode">
-          {(Object.keys(MODES) as Mode[]).map((name) => (
+        <div className="btn-group btn-group-sm" role="group" aria-label="Output step">
+          {steps.map((name) => (
             <button
               key={name}
               type="button"
-              className={`btn btn-outline-primary ${name === mode ? "active" : ""}`}
-              aria-pressed={name === mode}
-              onClick={() => setMode(name)}
+              className={`btn btn-outline-primary ${name === step ? "active" : ""}`}
+              aria-pressed={name === step}
+              onClick={() => setStep(name)}
             >
-              {MODES[name]}
+              {STEPS[name]}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="flex-grow-1 overflow-auto">
-        {mode === "verbatim" ? (
-          <VerbatimView response={response} />
-        ) : (
-          <ResultView engine={engine} response={response} onQueryChange={onQueryChange} />
+      <div className="flex-grow-1 position-relative overflow-hidden">
+        <div className="h-100 overflow-auto">
+          {step === "verbatim" ? (
+            <VerbatimView response={response} />
+          ) : (
+            <ResultView release={release} response={response} step={step} onQueryChange={onQueryChange} />
+          )}
+        </div>
+        {isResultOf(response, "map_claims") && (
+          <MapLegend release={release} response={response} step={step} onStepChange={setStep} />
         )}
       </div>
     </>
   );
 }
 
-function ResultView({ engine, response, onQueryChange }: ViewProps) {
+function ResultView({ release, response, step, onQueryChange }: ViewProps & { step: MapStep }) {
   if (!response.ok) return <div className="alert alert-danger m-3">{response.error}</div>;
 
   if (isResultOf(response, "map_claims")) {
     const { tool, params } = response.query;
     return (
       <MapView
-        map={engine.map}
-        selection={response.selection}
-        viewport={params.viewport}
+        release={release}
+        response={response}
+        step={step}
         onViewportChange={(viewport) => onQueryChange({ tool, params: { ...params, viewport } })}
       />
     );

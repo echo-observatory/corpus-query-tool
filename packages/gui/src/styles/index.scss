@@ -55,10 +55,71 @@ $column-colors: $primary, #9a4a1c, #3b6b4c, #a03a68, #2c6390, #7a6410;
   }
 }
 
+// Covers the map, and lets the mouse reach it (see MapFrame.tsx and MapFrontiers.tsx)
+.map-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+$map-frame-border: 1px dashed $gray-500;
+
+.map-frame {
+  position: absolute;
+  border: $map-frame-border;
+  // Fades everything around the frame
+  box-shadow: 0 0 0 100vmax rgba($white, 0.4);
+}
+
 // Over the map (see MapZoom.tsx)
 .map-zoom {
   position: absolute;
   top: $spacer;
   right: $spacer;
   background: $white;
+}
+
+// Over the result (see MapLegend.tsx)
+.map-legend {
+  position: absolute;
+  right: $spacer;
+  bottom: $spacer;
+  width: 16rem;
+  padding: $spacer * 0.5 $spacer * 0.75;
+  background: $white;
+  border: 1px solid $gray-300;
+  font-size: $font-size-sm;
+  line-height: 1.25;
+
+  ul {
+    display: grid;
+    grid-template-columns: 2rem 1fr;
+    align-items: center;
+    gap: $spacer * 0.25 $spacer * 0.5;
+  }
+
+  li {
+    display: contents;
+  }
+
+  .symbol {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .density {
+    width: 5px;
+    height: 16px;
+  }
+
+  .viewport {
+    width: 16px;
+    height: 16px;
+    border: $map-frame-border;
+  }
 }

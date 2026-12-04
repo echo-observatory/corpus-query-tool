@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 
-import type { ReleaseEngine, ToolName, ToolResponse } from "@corpus-query-tool/engine";
+import type { ToolName, ToolResponse } from "@corpus-query-tool/engine";
 import { type Query, decodeLink, encodeLink } from "@corpus-query-tool/engine-api";
 
-import { loadEngine } from "../lib/engine";
+import { type Release, loadRelease } from "../lib/engine";
+import { loadLabelFont } from "../lib/labels";
 import { useHash } from "../lib/useHash";
 import { ToolPanel } from "./ToolPanel";
 import { ViewPanel } from "./ViewPanel";
 
 export function Root() {
   const hash = useHash();
-  const [engine, setEngine] = useState<ReleaseEngine | null>(null);
+  const [release, setRelease] = useState<Release | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [response, setResponse] = useState<ToolResponse<ToolName> | null>(null);
 
@@ -18,9 +19,9 @@ export function Root() {
     // In dev, StrictMode runs effects twice: only one engine must be used, since
     // the map is drawn again when the engine changes.
     let current = true;
-    loadEngine().then(
-      (engine) => {
-        if (current) setEngine(engine);
+    Promise.all([loadRelease(), loadLabelFont()]).then(
+      ([release]) => {
+        if (current) setRelease(release);
       },
       (error: Error) => {
         if (current) setLoadError(error.message);
@@ -30,6 +31,8 @@ export function Root() {
       current = false;
     };
   }, []);
+
+  const engine = release?.engine;
 
   // TODO: check the release hash of public links
   const link = useMemo(() => decodeLink(hash), [hash]);
@@ -59,7 +62,7 @@ export function Root() {
     );
   }
 
-  if (!engine) {
+  if (!release || !engine) {
     return (
       <main className="container py-3">
         <p>Loading the corpus...</p>
@@ -78,7 +81,7 @@ export function Root() {
       </section>
       <section className="w-50 d-flex flex-column bg-white">
         {link && response ? (
-          <ViewPanel engine={engine} response={response} onQueryChange={changeQuery} />
+          <ViewPanel release={release} response={response} onQueryChange={changeQuery} />
         ) : (
           <p className="p-3">Choose a tool to see its result here.</p>
         )}

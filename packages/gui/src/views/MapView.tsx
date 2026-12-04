@@ -1,39 +1,122 @@
-import { SigmaContainer } from "@react-sigma/core";
+import { SigmaContainer, useSigma } from "@react-sigma/core";
 import "@react-sigma/core/lib/style.css";
+import { layerBorder } from "@sigma/node-border";
 import Graph from "graphology";
-import { useLayoutEffect, useMemo } from "react";
+import type { Attributes } from "graphology-types";
+import { useEffect, useLayoutEffect, useMemo } from "react";
 import { DEFAULT_STYLES } from "sigma";
 import type { Settings } from "sigma/settings";
+import type { SigmaOptions } from "sigma/types";
 
-import type { ClaimMap } from "@corpus-query-tool/engine";
+import { type Claim, type ClaimMap, getViewportLevel, parseViewport } from "@corpus-query-tool/engine";
 
 import { MAX_RATIO, MIN_RATIO } from "../lib/camera";
-import { UNSELECTED_COLOR, getClusterColors } from "../lib/clusterColors";
+import { UNSELECTED_COLOR } from "../lib/clusterColors";
+import type { MapResponse, Release } from "../lib/engine";
+import { LABEL_FONT, getClaimLabel } from "../lib/labels";
+import { BACKGROUND_CLAIM_COLOR, ZONE_BORDER_COLOR } from "../lib/mapColors";
+import type { MapStep } from "../lib/steps";
+import { readZones } from "../lib/zones";
 import { MapCamera } from "./MapCamera";
+import { MapFrame } from "./MapFrame";
+import { MapZoneGraph } from "./MapZoneGraph";
+import { MapZones } from "./MapZones";
 import { MapZoom } from "./MapZoom";
 
 const SETTINGS: Partial<Settings> = {
-  // The radius of claims is in map coordinates, as their positions: claims grow
-  // with the map when zooming.
   itemSizesReference: "positions",
   zoomToSizeRatioFunction: (ratio) => ratio,
   minCameraRatio: MIN_RATIO,
   maxCameraRatio: MAX_RATIO,
-  // Viewports have no angle.
   enableCameraRotation: false,
 };
 
-const STYLES = {
-  nodes: { ...DEFAULT_STYLES.nodes, zIndex: { attribute: "zIndex", defaultValue: 0 } },
+const PRIMITIVES = {
+  nodes: {
+    layers: [
+      layerBorder({
+        borders: [
+          { size: 1, mode: "pixels", color: { attribute: "borderColor" } },
+          { size: 0, fill: true, color: { attribute: "color" } },
+        ],
+      }),
+    ],
+    variables: { borderColor: { type: "color", default: "#000" } },
+  },
+  depthLayers: ["background", "edges", "topEdges", "nodes", "topNodes"],
+} as const;
+
+interface MapState {
+  step: MapStep;
+}
+
+const OPTIONS: SigmaOptions<Attributes, Attributes, Attributes, unknown, unknown, MapState, typeof PRIMITIVES> = {
+  settings: SETTINGS,
+  primitives: PRIMITIVES,
+  customGraphState: { step: "claims" },
+  styles: {
+    nodes: [
+      DEFAULT_STYLES.nodes,
+      {
+        zIndex: { attribute: "zIndex", defaultValue: 0 },
+        borderColor: { attribute: "color" },
+        labelFont: LABEL_FONT,
+        labelColor: "#000",
+        // Only claims react to the mouse, at their own step.
+        depth: "nodes",
+        labelVisibility: "hidden",
+        backdropVisibility: "hidden",
+      },
+      {
+        when: ({ kind }, { isHovered }, { step }) => kind === "claim" && step === "claims" && isHovered,
+        then: {
+          depth: "topNodes",
+          labelVisibility: "visible",
+          labelPosition: "above",
+          backdropVisibility: "visible",
+          backdropShadowColor: "transparent",
+          backdropBorderColor: ZONE_BORDER_COLOR,
+          backdropBorderWidth: 1,
+        },
+      },
+      {
+        // Claims behind the graph of zones: always the same, they help to follow it when it changes.
+        when: ({ kind }, _state, { step }) => kind === "claim" && step === "graph",
+        then: {
+          depth: "background",
+          color: "transparent",
+          borderColor: BACKGROUND_CLAIM_COLOR,
+        },
+      },
+      {
+        whenData: { kind: "zone" },
+        then: {
+          borderColor: ZONE_BORDER_COLOR,
+          labelVisibility: "visible",
+          labelPosition: "over",
+        },
+      },
+      {
+        // Only a label: the node has no size. There is always a claim under it, at the center of the zone.
+        whenData: { kind: "zoneName" },
+        then: {
+          depth: "topNodes",
+          labelVisibility: "visible",
+          labelPosition: "over",
+          labelBackgroundColor: "#ffffffcc",
+          labelBackgroundPadding: 2,
+        },
+      },
+    ],
+    edges: DEFAULT_STYLES.edges,
+  },
 };
 
-const OPTIONS = { settings: SETTINGS, styles: STYLES };
-
 // The claims as a graph without edges, which is what sigma draws.
-function buildGraph({ points }: ClaimMap): Graph {
+function buildGraph({ points }: ClaimMap, claims: Map<string, Claim>): Graph {
   const graph = new Graph();
   for (const [id, { x, y, radius }] of points) {
-    graph.addNode(id, { x, y, size: radius });
+    graph.addNode(id, { kind: "claim", x, y, size: radius, label: getClaimLabel(claims.get(id)?.text ?? "") });
   }
   return graph;
 }
@@ -42,35 +125,61 @@ function buildGraph({ points }: ClaimMap): Graph {
 function showSelection(graph: Graph, { points }: ClaimMap, colors: Map<number, string>, selection: string[]) {
   const selected = new Set(selection);
   graph.updateEachNodeAttributes(
-    (id, attributes) => ({
-      ...attributes,
-      color: selected.has(id) ? colors.get(points.get(id)!.cluster) : UNSELECTED_COLOR,
-      zIndex: selected.has(id) ? 1 : 0,
-    }),
+    (id, attributes) => {
+      const point = points.get(id);
+      // Zones are in the graph too.
+      if (!point) return attributes;
+      return {
+        ...attributes,
+        color: selected.has(id) ? colors.get(point.cluster) : UNSELECTED_COLOR,
+        zIndex: selected.has(id) ? 1 : 0,
+      };
+    },
     { attributes: ["color", "zIndex"] },
   );
 }
 
+// Gives the step to the styles. Draws nothing.
+function MapStepState({ step }: MapState) {
+  const sigma = useSigma<Attributes, Attributes, Attributes, unknown, unknown, MapState>();
+  useEffect(() => {
+    sigma.setGraphState({ step });
+  }, [sigma, step]);
+  return null;
+}
+
 export function MapView({
-  map,
-  selection,
-  viewport,
+  release: { engine, zoneShapes, clusterColors },
+  response: { query, result, selection },
+  step,
   onViewportChange,
 }: {
-  map: ClaimMap;
-  selection: string[];
-  viewport: string;
+  release: Release;
+  response: MapResponse;
+  step: MapStep;
   onViewportChange: (viewport: string) => void;
 }) {
-  const graph = useMemo(() => buildGraph(map), [map]);
-  const colors = useMemo(() => getClusterColors(map.points.values()), [map]);
+  const { map, claims } = engine;
+  const { viewport } = query.params;
+  const level = getViewportLevel(map, parseViewport(viewport));
+
+  const graph = useMemo(() => buildGraph(map, claims), [map, claims]);
+  const { zones, links } = useMemo(() => readZones(result.graph), [result.graph]);
 
   // A layout effect runs before sigma is created: its first frame is right.
-  useLayoutEffect(() => showSelection(graph, map, colors, selection), [graph, map, colors, selection]);
+  useLayoutEffect(() => showSelection(graph, map, clusterColors, selection), [graph, map, clusterColors, selection]);
 
   return (
     <SigmaContainer graph={graph} options={OPTIONS}>
+      <MapStepState step={step} />
       <MapCamera viewport={viewport} onViewportChange={onViewportChange} />
+      {step === "zones" && <MapZones map={map} level={level} shapes={zoneShapes[level]} />}
+      {step === "graph" && (
+        <>
+          <MapFrame viewport={viewport} />
+          <MapZoneGraph level={level} zones={zones} links={links} />
+        </>
+      )}
       <MapZoom />
     </SigmaContainer>
   );

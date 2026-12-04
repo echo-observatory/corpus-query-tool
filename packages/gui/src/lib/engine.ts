@@ -1,11 +1,24 @@
-import { type ReleaseEngine, createEngine } from "@corpus-query-tool/engine";
+import { type ReleaseEngine, type ToolResponse, createEngine } from "@corpus-query-tool/engine";
 import type { EngineHost, Manifest } from "@corpus-query-tool/engine-api";
+import type { ZoneShapes } from "@corpus-query-tool/map-graph";
+
+import { getClusterColors } from "./clusterColors";
+
+export interface Release {
+  engine: ReleaseEngine;
+  // These are not from the engine: only the GUI needs them.
+  zoneShapes: ZoneShapes;
+  clusterColors: Map<number, string>;
+}
+
+// A success of map_claims
+export type MapResponse = Extract<ToolResponse<"map_claims">, { ok: true }>;
 
 /**
- * Loads the engine on the release the GUI is served with: its files are
- * fetched relative to the page.
+ * Loads the release the GUI is served with: its files are fetched relative to
+ * the page.
  */
-export async function loadEngine(): Promise<ReleaseEngine> {
+export async function loadRelease(): Promise<Release> {
   // TODO: read the release manifest, once the builder writes it
   const manifest: Manifest = {
     engine_api_version: "0.0.0",
@@ -25,5 +38,10 @@ export async function loadEngine(): Promise<ReleaseEngine> {
     },
   };
 
-  return createEngine(host);
+  const [engine, shapesFile] = await Promise.all([createEngine(host), host.readFile("data/zone_shapes.json")]);
+  return {
+    engine,
+    zoneShapes: await new Response(shapesFile).json(),
+    clusterColors: getClusterColors(engine.map.points.values()),
+  };
 }
