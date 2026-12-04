@@ -3,9 +3,12 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprot
 
 import { type Engine, type Query, formatForAgents } from "@corpus-query-tool/engine-api";
 
-const LINK_INSTRUCTIONS =
-  "Each result has a link, that opens the same query in a GUI. " +
-  "Always give the user the links of the results you use, exactly as they are, so that they can check them.";
+// Some agents do not get the instructions of servers, or forget them: each tool
+// also tells how to use links.
+const LINK_INSTRUCTIONS = "Always give the user the links of the results you use, so that they can check them.";
+const LINK_DESCRIPTION =
+  "The result starts with a link, that shows it to the user in a GUI. Always put this link in your answer, exactly as " +
+  "it is, next to what you say from this result.";
 
 /**
  * Exposes the engine's tools over MCP. Results have links if there is a GUI to
@@ -22,7 +25,7 @@ export function createMcpServer(engine: Engine, guiUrl?: string): McpServer {
   mcp.server.setRequestHandler(ListToolsRequestSchema, () => ({
     tools: engine.describe().map((tool) => ({
       name: tool.name,
-      description: tool.description,
+      description: guiUrl === undefined ? tool.description : `${tool.description}\n\n${LINK_DESCRIPTION}`,
       inputSchema: { type: "object" as const, ...tool.inputSchema },
     })),
   }));

@@ -43,6 +43,9 @@ describe("createMcpServer", () => {
   it("asks agents to give links to the user, only when results have links", async () => {
     expect((await connect("http://gui/")).getInstructions()).toContain("links");
     expect((await connect()).getInstructions()).toBeUndefined();
+
+    const { tools } = await (await connect("http://gui/")).listTools();
+    expect(tools[0].description).toMatch(/^Echoes its params\.\n\n.*link/);
   });
 
   it("returns engine errors as tool errors", async () => {
