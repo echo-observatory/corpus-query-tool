@@ -3,6 +3,7 @@ import { useState } from "react";
 import { type ReleaseEngine, type ToolName, type ToolResponse, isResultOf } from "@corpus-query-tool/engine";
 import { type Query, formatForAgents } from "@corpus-query-tool/engine-api";
 
+import { ClaimList } from "./ClaimList";
 import { MapView } from "./MapView";
 
 // TODO: add the augmented mode, for the tools that have it
@@ -69,6 +70,10 @@ function ResultView({ engine, response, onQueryChange }: ViewProps) {
     );
   }
 
-  // TODO: show the claims as a list
-  return <pre className="p-3">{JSON.stringify(response.result, null, 2)}</pre>;
+  if (isResultOf(response, "search_claims")) {
+    return <ClaimList params={response.query.params} result={response.result} />;
+  }
+
+  // TODO: show the results of other tools
+  return null;
 }
