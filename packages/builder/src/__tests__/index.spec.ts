@@ -59,7 +59,7 @@ async function snapshotZip(files: Record<string, string>): Promise<string> {
 
 async function readRelease(out: string): Promise<Record<string, string>> {
   const release: Record<string, string> = {};
-  for (const file of ["corpus.json", "actors.csv", "claims.csv", "map.csv", "zones.gdf"]) {
+  for (const file of ["corpus.json", "actors.csv", "claims.csv", "map.csv", "zones.gdf", "zone_shapes.json"]) {
     release[file] = await readFile(join(out, "data", file), "utf8");
   }
   return release;
@@ -87,6 +87,9 @@ C2,B2,parent,,100
 D2,C2,parent,,100
 E2,D2,parent,,100
 `;
+
+// Two lone points: no frontiers, and a density of 1. The blur is smaller at each level.
+const ZONE_SHAPES = [5.3, 3.748, 2.65, 1.874, 1.325].map((bandwidth) => ({ bandwidth, maxDensity: 1, frontiers: [] }));
 
 const EXPECTED = {
   "corpus.json":
@@ -116,6 +119,7 @@ const EXPECTED = {
   "claims.csv": 'id,actor,text,from,to,score\r\nc1,a1,"Hello, world",,,0.5\r\nc2,a2,"Say ""hi""",,,\r\n',
   "map.csv": "id,x,y,radius,cluster,zones\r\nc1,1.5,-2,0.1,0,A1 B1 C1 D1 E1\r\nc2,3,4,0.1,-1,A2 B2 C2 D2 E2\r\n",
   "zones.gdf": ZONES_GDF,
+  "zone_shapes.json": JSON.stringify(ZONE_SHAPES) + "\n",
 };
 
 describe("buildRelease", () => {

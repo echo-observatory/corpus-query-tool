@@ -10,7 +10,8 @@ import { readTable } from "./tables";
 const COLUMNS = ["id", "x", "y", "radius", "cluster", "zones"];
 
 /**
- * Writes the claim map, with the zones of each claim, and the zone graph.
+ * Writes the claim map, with the zones of each claim, the zone graph, and the shapes
+ * of zones.
  */
 export async function writeMap(snapshot: Snapshot, folder: string): Promise<void> {
   // claim_map is not a standard table: only its known columns are kept.
@@ -20,9 +21,10 @@ export async function writeMap(snapshot: Snapshot, folder: string): Promise<void
   }
 
   const points = claims.map(({ id, x, y }) => ({ id, x: Number(x), y: Number(y) }));
-  const { graph, pointZones } = buildZoneGraph(points);
+  const { graph, pointZones, shapes } = buildZoneGraph(points);
 
   const rows = claims.map((claim) => ({ ...claim, zones: pointZones.get(claim.id)!.join(" ") }));
   await writeFile(join(folder, "map.csv"), stringify(rows, { columns: COLUMNS }));
   await writeFile(join(folder, "zones.gdf"), writeZoneGraph(graph));
+  await writeFile(join(folder, "zone_shapes.json"), JSON.stringify(shapes) + "\n");
 }
