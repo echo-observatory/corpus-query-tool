@@ -5,9 +5,9 @@ import { describe, expect, it } from "vitest";
 import { createMcpServer } from "../mcp";
 import { echoEngine } from "./utils";
 
-async function connect(): Promise<Client> {
+async function connect(guiUrl?: string): Promise<Client> {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  await createMcpServer(echoEngine).connect(serverTransport);
+  await createMcpServer(echoEngine, guiUrl).connect(serverTransport);
   const client = new Client({ name: "test", version: "0.0.0" });
   await client.connect(clientTransport);
   return client;
@@ -38,6 +38,11 @@ describe("createMcpServer", () => {
         },
       ],
     });
+  });
+
+  it("asks agents to give links to the user, only when results have links", async () => {
+    expect((await connect("http://gui/")).getInstructions()).toContain("links");
+    expect((await connect()).getInstructions()).toBeUndefined();
   });
 
   it("returns engine errors as tool errors", async () => {

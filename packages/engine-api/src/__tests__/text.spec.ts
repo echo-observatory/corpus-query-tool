@@ -12,7 +12,17 @@ describe("formatForAgents", () => {
     );
   });
 
-  it("writes errors as they are", () => {
-    expect(formatForAgents({ ok: false, query, error: "Failed." })).toBe("Failed.");
+  it("starts with a link when there is a GUI", () => {
+    const response = { ok: true as const, query, result: { total: 1 } };
+    expect(formatForAgents(response, "http://localhost:5173/")).toBe(
+      '{"link":"http://localhost:5173/#?tool=search_claims&limit=1",' +
+        '"query":{"tool":"search_claims","params":{"limit":1}},"result":{"total":1}}',
+    );
+  });
+
+  it("writes errors as they are, without a link", () => {
+    const response = { ok: false as const, query, error: "Failed." };
+    expect(formatForAgents(response)).toBe("Failed.");
+    expect(formatForAgents(response, "http://localhost:5173/")).toBe("Failed.");
   });
 });

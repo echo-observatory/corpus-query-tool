@@ -22,7 +22,7 @@ describe("startDevServer", () => {
   let url: string;
 
   beforeAll(async () => {
-    server = await startDevServer({ release, port: 0 });
+    server = await startDevServer({ release, port: 0, guiUrl: "http://gui/" });
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
 
@@ -42,14 +42,18 @@ describe("startDevServer", () => {
     expect(tools.map((tool) => tool.name)).toEqual(["echo"]);
   });
 
-  it("runs queries over HTTP", async () => {
+  it("runs queries over HTTP, with links to the GUI", async () => {
     const client = await connect();
     const response = await client.callTool({ name: "echo", arguments: { a: 1 } });
     expect(response).toEqual({
       content: [
         {
           type: "text",
-          text: JSON.stringify({ query: { tool: "echo", params: { a: 1 } }, result: { echo: { a: 1 } } }),
+          text: JSON.stringify({
+            link: "http://gui/#?tool=echo&a=1",
+            query: { tool: "echo", params: { a: 1 } },
+            result: { echo: { a: 1 } },
+          }),
         },
       ],
     });

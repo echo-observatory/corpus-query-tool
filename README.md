@@ -93,10 +93,11 @@ to the builder, to `map-graph` or to the example corpus, build it again with
 
 - `server` serves `.dev/release` over MCP, at
   `http://127.0.0.1:7300/mcp`. It restarts when the server, engine or
-  `engine-api` sources change.
-- `gui` runs the GUI with Vite, which prints its URL and updates the page
-  when the GUI sources change. It serves `.dev/release` as the release the
-  GUI reads. Add a query to the URL hash, such as `#?tool=search_claims`.
+  `engine-api` sources change. Its results have links to the GUI below.
+- `gui` runs the GUI with Vite, at `http://localhost:5173/` (the port must be
+  free), and updates the page when the GUI sources change. It serves
+  `.dev/release` as the release the GUI reads. Add a query to the URL hash,
+  such as `#?tool=search_claims`.
 
 In dev mode, MCP runs over HTTP, so the server runs on its own and any MCP
 client can reach it with one URL. Mode A and Mode B use STDIO instead: the

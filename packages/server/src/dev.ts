@@ -8,12 +8,14 @@ export interface DevServerOptions {
   release: LoadedRelease;
   // 0 picks a free port.
   port: number;
+  // The GUI that the links of results open. Without it, results have no links.
+  guiUrl?: string;
 }
 
 /**
  * Serves MCP over HTTP, at http://127.0.0.1:<port>/mcp. For development only.
  */
-export async function startDevServer({ release, port }: DevServerOptions): Promise<Server> {
+export async function startDevServer({ release, port, guiUrl }: DevServerOptions): Promise<Server> {
   const server = createServer(async (req, res) => {
     if (req.url !== "/mcp") {
       res.writeHead(404).end();
@@ -21,7 +23,7 @@ export async function startDevServer({ release, port }: DevServerOptions): Promi
     }
 
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
-    const mcp = createMcpServer(release.engine);
+    const mcp = createMcpServer(release.engine, guiUrl);
     res.on("close", () => {
       void transport.close();
       void mcp.close();

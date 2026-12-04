@@ -23,7 +23,7 @@ export interface ServerOptions {
  * Runs the MCP server over STDIO, as AI apps start it. Nothing else may
  * write to stdout.
  */
-// TODO: local web server, public URL
+// TODO: local web server (then results can have links), public URL
 export async function startServer({ release }: ServerOptions): Promise<void> {
   await createMcpServer(release.engine).connect(new StdioServerTransport());
 }

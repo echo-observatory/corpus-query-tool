@@ -9,6 +9,9 @@ import { MapView } from "./MapView";
 const MODES = { gui: "GUI", verbatim: "Verbatim" };
 type Mode = keyof typeof MODES;
 
+// The page without its query, as the links of agents start
+const GUI_URL = window.location.origin + window.location.pathname;
+
 interface ViewProps {
   engine: ReleaseEngine;
   response: ToolResponse<ToolName>;
@@ -42,7 +45,7 @@ export function ViewPanel({ engine, response, onQueryChange }: ViewProps) {
 
       <div className="flex-grow-1 overflow-auto">
         {mode === "verbatim" ? (
-          <p className="p-3 font-monospace small text-break">{formatForAgents(response)}</p>
+          <p className="p-3 font-monospace small text-break">{formatForAgents(response, GUI_URL)}</p>
         ) : (
           <ResultView engine={engine} response={response} onQueryChange={onQueryChange} />
         )}
