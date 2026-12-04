@@ -15,6 +15,8 @@ It is sober and square, like a scientific instrument:
 Color is for the data. The UI stays monochrome, in a low-saturation
 aubergine. The values are in `src/styles/index.scss`.
 
+The JSON that agents get has syntax colors, in low saturation too.
+
 On the map, the main contrast is between claims in the result and the
 others.
 

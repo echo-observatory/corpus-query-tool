@@ -33,3 +33,24 @@ $headings-font-weight: 600;
   --bs-btn-hover-bg: #{$gray-200};
   --bs-btn-active-bg: #{$gray-300};
 }
+
+// The syntax of JSON texts, with the classes of highlight.js. Punctuation keeps the color of the text.
+.hljs-attr {
+  color: $primary;
+}
+.hljs-string {
+  color: #3b6b4c;
+}
+.hljs-number {
+  color: #9a4a1c;
+}
+.hljs-literal {
+  color: #2c6390;
+}
+// The columns of GDF tables, in turn (see VerbatimView.tsx)
+$column-colors: $primary, #9a4a1c, #3b6b4c, #a03a68, #2c6390, #7a6410;
+@each $color in $column-colors {
+  .gdf-column-#{index($column-colors, $color) - 1} {
+    color: $color;
+  }
+}

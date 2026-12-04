@@ -1,17 +1,15 @@
 import { useState } from "react";
 
 import { type ReleaseEngine, type ToolName, type ToolResponse, isResultOf } from "@corpus-query-tool/engine";
-import { type Query, formatForAgents } from "@corpus-query-tool/engine-api";
+import type { Query } from "@corpus-query-tool/engine-api";
 
 import { ClaimList } from "./ClaimList";
 import { MapView } from "./MapView";
+import { VerbatimView } from "./VerbatimView";
 
 // TODO: add the augmented mode, for the tools that have it
 const MODES = { gui: "GUI", verbatim: "Verbatim" };
 type Mode = keyof typeof MODES;
-
-// The page without its query, as the links of agents start
-const GUI_URL = window.location.origin + window.location.pathname;
 
 interface ViewProps {
   engine: ReleaseEngine;
@@ -21,7 +19,7 @@ interface ViewProps {
 }
 
 /**
- * The output: the result of the query, for humans or exactly as agents get it.
+ * The output: the result of the query, for humans or as agents get it.
  */
 export function ViewPanel({ engine, response, onQueryChange }: ViewProps) {
   const [mode, setMode] = useState<Mode>("gui");
@@ -46,7 +44,7 @@ export function ViewPanel({ engine, response, onQueryChange }: ViewProps) {
 
       <div className="flex-grow-1 overflow-auto">
         {mode === "verbatim" ? (
-          <p className="p-3 font-monospace small text-break">{formatForAgents(response, GUI_URL)}</p>
+          <VerbatimView response={response} />
         ) : (
           <ResultView engine={engine} response={response} onQueryChange={onQueryChange} />
         )}
