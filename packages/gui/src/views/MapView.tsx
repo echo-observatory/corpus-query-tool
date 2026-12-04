@@ -10,6 +10,7 @@ import type { ClaimMap } from "@corpus-query-tool/engine";
 import { MAX_RATIO, MIN_RATIO } from "../lib/camera";
 import { UNSELECTED_COLOR, getClusterColors } from "../lib/clusterColors";
 import { MapCamera } from "./MapCamera";
+import { MapZoom } from "./MapZoom";
 
 const SETTINGS: Partial<Settings> = {
   // The radius of claims is in map coordinates, as their positions: claims grow
@@ -70,6 +71,7 @@ export function MapView({
   return (
     <SigmaContainer graph={graph} options={OPTIONS}>
       <MapCamera viewport={viewport} onViewportChange={onViewportChange} />
+      <MapZoom />
     </SigmaContainer>
   );
 }

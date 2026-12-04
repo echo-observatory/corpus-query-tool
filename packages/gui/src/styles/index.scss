@@ -54,3 +54,11 @@ $column-colors: $primary, #9a4a1c, #3b6b4c, #a03a68, #2c6390, #7a6410;
     color: $color;
   }
 }
+
+// Over the map (see MapZoom.tsx)
+.map-zoom {
+  position: absolute;
+  top: $spacer;
+  right: $spacer;
+  background: $white;
+}
