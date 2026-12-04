@@ -27,3 +27,9 @@ $font-weight-bold: 600;
 $headings-font-weight: 600;
 
 @import "bootstrap/scss/bootstrap";
+
+// A button that only has a background when used, for icons
+.btn-ghost {
+  --bs-btn-hover-bg: #{$gray-200};
+  --bs-btn-active-bg: #{$gray-300};
+}

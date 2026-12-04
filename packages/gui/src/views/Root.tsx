@@ -70,7 +70,11 @@ export function Root() {
   return (
     <main className="d-flex vh-100">
       <section className="w-50 p-3 border-end overflow-auto">
-        <ToolPanel engine={engine} query={link && link.query} />
+        <ToolPanel
+          engine={engine}
+          query={link && link.query}
+          canonicalQuery={link && response?.ok ? response.query : null}
+        />
       </section>
       <section className="w-50 d-flex flex-column bg-white">
         {link && response ? (

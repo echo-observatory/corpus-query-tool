@@ -27,6 +27,10 @@ claims.
 IBM Plex Sans for text, IBM Plex Mono for queries and identifiers. They
 are served with the GUI, so that a release works offline.
 
+## Icons
+
+All icons come from Phosphor, through `react-icons/pi`.
+
 ## Bootstrap
 
 Bootstrap carries the look, through its SASS variables in

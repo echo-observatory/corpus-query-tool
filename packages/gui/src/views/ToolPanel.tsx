@@ -1,6 +1,9 @@
 import { FILTER_NAMES, type ReleaseEngine } from "@corpus-query-tool/engine";
 import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
+import { writeAgentPrompt } from "../lib/agentPrompt";
+import { CodeSnippet } from "./CodeSnippet";
+
 // Switching tools keeps the common filters, and resets the params of the tool.
 function switchTool(query: Query | null, tool: string): Query {
   const params: Query["params"] = {};
@@ -14,7 +17,16 @@ function switchTool(query: Query | null, tool: string): Query {
 /**
  * The input: everything the user can do.
  */
-export function ToolPanel({ engine, query }: { engine: ReleaseEngine; query: Query | null }) {
+export function ToolPanel({
+  engine,
+  query,
+  canonicalQuery,
+}: {
+  engine: ReleaseEngine;
+  query: Query | null;
+  // The query as the engine ran it, or null if it is not valid.
+  canonicalQuery: Query | null;
+}) {
   return (
     <>
       <nav className="nav nav-pills font-monospace mb-3">
@@ -30,7 +42,13 @@ export function ToolPanel({ engine, query }: { engine: ReleaseEngine; query: Que
       </nav>
 
       {/* TODO: edit the query with a form */}
-      {query && <p className="font-monospace text-break">{encodeLink({ query })}</p>}
+
+      {canonicalQuery && (
+        <>
+          <p className="small mb-2">To run this query with an agent, give it this text:</p>
+          <CodeSnippet text={writeAgentPrompt(canonicalQuery)} />
+        </>
+      )}
     </>
   );
 }
