@@ -23,6 +23,12 @@ export interface GdfTable {
   rows: (string | number)[][];
 }
 
+export interface GdfRecords {
+  // As in GdfTable
+  columns: string;
+  rows: Record<string, string>[];
+}
+
 export function writeGdf(nodes: GdfTable, edges: GdfTable): string {
   const lines = [
     NODES_PREFIX + nodes.columns,
@@ -45,26 +51,58 @@ export function writeZoneGraph(graph: ZoneGraph): string {
   return writeGdf({ columns: NODE_COLUMNS, rows: nodes }, { columns: EDGE_COLUMNS, rows: edges });
 }
 
+// Rows are keyed by column name.
+function readTable([header, ...lines]: string[]): GdfRecords {
+  const names = header.split(",").map((column) => column.split(" ")[0]);
+  const rows = lines.map((line) => {
+    const values = line.split(",");
+    return Object.fromEntries(names.map((name, index) => [name, values[index]]));
+  });
+  return { columns: header, rows };
+}
+
 /**
- * Reads a graph written by writeZoneGraph: columns must be in the same order.
+ * Reads any text written by writeGdf.
+ */
+export function readGdf(gdf: string): { nodes: GdfRecords; edges: GdfRecords } {
+  const lines = gdf.trimEnd().split("\n");
+  const edgesStart = lines.findIndex((line) => line.startsWith(EDGES_PREFIX));
+  if (!lines[0].startsWith(NODES_PREFIX) || edgesStart === -1) {
+    throw new Error("The text is not GDF: it must have a table of nodes, then a table of edges.");
+  }
+
+  const [nodesHeader, ...nodes] = lines.slice(0, edgesStart);
+  const [edgesHeader, ...edges] = lines.slice(edgesStart);
+  return {
+    nodes: readTable([nodesHeader.slice(NODES_PREFIX.length), ...nodes]),
+    edges: readTable([edgesHeader.slice(EDGES_PREFIX.length), ...edges]),
+  };
+}
+
+/**
+ * Reads a graph written by writeZoneGraph.
  */
 export function readZoneGraph(gdf: string): ZoneGraph {
-  const [nodesHeader, ...lines] = gdf.trimEnd().split("\n");
-  const edgesStart = lines.indexOf(EDGES_PREFIX + EDGE_COLUMNS);
-  if (nodesHeader !== NODES_PREFIX + NODE_COLUMNS || edgesStart === -1) {
+  const { nodes, edges } = readGdf(gdf);
+  if (nodes.columns !== NODE_COLUMNS || edges.columns !== EDGE_COLUMNS) {
     throw new Error("The GDF text is not a zone graph: its headers are not the expected ones.");
   }
 
   const graph: ZoneGraph = new Graph<ZoneAttributes, LinkAttributes>();
-  for (const line of lines.slice(0, edgesStart)) {
-    const [name, level, ...values] = line.split(",");
-    const [x, y, radius, points, spacing, spacing_core] = values.map(Number);
-    graph.addNode(name, { level, x, y, radius, points, spacing, spacing_core });
+  for (const { name, level, x, y, radius, points, spacing, spacing_core } of nodes.rows) {
+    graph.addNode(name, {
+      level,
+      x: Number(x),
+      y: Number(y),
+      radius: Number(radius),
+      points: Number(points),
+      spacing: Number(spacing),
+      spacing_core: Number(spacing_core),
+    });
   }
-  for (const line of lines.slice(edgesStart + 1)) {
-    const [source, target, type, density, share] = line.split(",");
-    if (type === "frontier") addFrontier(graph, source, target, Number(density));
-    else addParent(graph, source, target, Number(share));
+  for (const { node1, node2, type, density, share } of edges.rows) {
+    if (type === "frontier") addFrontier(graph, node1, node2, Number(density));
+    else addParent(graph, node1, node2, Number(share));
   }
   return graph;
 }

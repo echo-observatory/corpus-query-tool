@@ -1,6 +1,6 @@
 export { cutZones, type Cut, type CutSettings } from "./cut";
 export { getMapFrame, toMapCoordinates } from "./coordinates";
-export { readZoneGraph, writeGdf, writeZoneGraph, type GdfTable } from "./gdf";
+export { readGdf, readZoneGraph, writeGdf, writeZoneGraph, type GdfRecords, type GdfTable } from "./gdf";
 export { findLevel } from "./levels";
 export { buildZoneGraph, type ZoneGraphResult, type ZoneGraphSettings } from "./graph";
 export type {
