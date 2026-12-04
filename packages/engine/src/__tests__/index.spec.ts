@@ -23,6 +23,12 @@ describe("createEngine", () => {
     expect(engine.describe().map((tool) => tool.name)).toEqual(["search_claims", "map_claims"]);
   });
 
+  it("gives all claims", async () => {
+    const { claims } = await createEngine(hostOf(FILES));
+    expect([...claims.keys()]).toEqual(["claim-1"]);
+    expect(claims.get("claim-1")!.text).toBe("Text.");
+  });
+
   it("gives the whole map", async () => {
     const { map } = await createEngine(hostOf(FILES));
     expect([...map.points.keys()]).toEqual(["claim-1", "claim-2", "claim-3"]);

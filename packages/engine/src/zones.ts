@@ -1,6 +1,6 @@
-import { type ZoneName, findLevel, writeGdf } from "@corpus-query-tool/map-graph";
+import { type ZoneName, findLevel, getLevelName, writeGdf } from "@corpus-query-tool/map-graph";
 
-import type { Claim, Corpus, MapPoint } from "./corpus";
+import type { Claim, ClaimMap, Corpus, MapPoint } from "./corpus";
 import { type Viewport, isInViewport } from "./viewport";
 
 const NODE_COLUMNS =
@@ -54,12 +54,19 @@ function describeColors(points: MapPoint[]): string {
 }
 
 /**
+ * Finds the level of the zones that a viewport shows, from 0 for the whole map.
+ */
+export function getViewportLevel({ zoneGraph }: ClaimMap, { side }: Viewport): number {
+  return findLevel(zoneGraph, 100 / side);
+}
+
+/**
  * Writes the part of the zone graph that a viewport shows, in GDF: the zones
  * with claims in the viewport, the zones that touch them, and their frontiers.
  */
 export function describeZones(corpus: Corpus, selection: Claim[], viewport: Viewport): string {
   const { map } = corpus;
-  const level = findLevel(map.zoneGraph, 100 / viewport.side);
+  const level = getLevelName(getViewportLevel(map, viewport));
 
   const allPoints = [...map.points.values()];
   const inFrame = countByZone(allPoints.filter((point) => isInViewport(point, viewport)));

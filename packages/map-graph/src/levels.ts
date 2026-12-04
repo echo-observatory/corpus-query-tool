@@ -14,9 +14,9 @@ export function getLevelName(index: number): string {
 /**
  * Finds the level to show at a given zoom: the closest one that is not above it.
  */
-export function findLevel(graph: ZoneGraph, zoom: number): string {
+export function findLevel(graph: ZoneGraph, zoom: number): number {
   let index = 0;
   // Each level has at least one zone: the first one tells whether it exists.
   while (getLevelZoom(index + 1) <= zoom && graph.hasNode(`${getLevelName(index + 1)}1`)) index++;
-  return getLevelName(index);
+  return index;
 }

@@ -1,12 +1,13 @@
 import type { Engine, EngineHost, Query } from "@corpus-query-tool/engine-api";
 
-import { type ClaimMap, loadCorpus } from "./corpus";
+import { type Claim, type ClaimMap, loadCorpus } from "./corpus";
 import { TOOLS, type ToolName, type ToolQuery, type ToolResponse, isToolName } from "./tools";
 
-export type { ClaimMap, MapPoint } from "./corpus";
+export type { Claim, ClaimMap, MapPoint } from "./corpus";
 export { FILTER_NAMES } from "./filters";
 export { isResultOf } from "./tools";
 export { formatViewport, parseViewport, type Viewport } from "./viewport";
+export { getViewportLevel } from "./zones";
 export type { ToolInput, ToolName, ToolParams, ToolQuery, ToolResponse, ToolResult } from "./tools";
 
 /**
@@ -15,6 +16,11 @@ export type { ToolInput, ToolName, ToolParams, ToolQuery, ToolResponse, ToolResu
  * any release, see Engine in engine-api.
  */
 export interface ReleaseEngine extends Engine {
+  /**
+   * All claims, keyed by id. The GUI shows them on the map.
+   */
+  claims: Map<string, Claim>;
+
   /**
    * All claims and zones of the map, whatever the query. The GUI draws them.
    */
@@ -51,6 +57,7 @@ export async function createEngine(host: EngineHost): Promise<ReleaseEngine> {
   }
 
   return {
+    claims: new Map(corpus.claims.map((claim) => [claim.id, claim])),
     map: corpus.map,
     describe: () => Object.values(TOOLS).map((tool) => tool.definition),
     run,
