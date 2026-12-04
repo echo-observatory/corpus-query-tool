@@ -16,6 +16,9 @@ export interface Point {
   y: number;
 }
 
+// x and y. Lines have many: they are shorter than objects in files.
+export type Position = [number, number];
+
 // Names are the ones written in files and read by agents.
 export interface ZoneAttributes {
   // Letter of the zoom level, from "A" for the whole map
@@ -50,5 +53,19 @@ export interface FrontierAttributes {
 }
 
 export type LinkAttributes = ParentAttributes | FrontierAttributes;
+
+// What it takes to draw the zones of one level
+export interface LevelShapes {
+  // Zones come from a density: a Gaussian blur of the points, with this sigma, in
+  // map coordinates
+  bandwidth: number;
+  // Highest density of the map: a lone point makes a density of 1
+  maxDensity: number;
+  // Lines in map coordinates. A frontier can have several, with gaps in the voids
+  frontiers: { zones: [ZoneName, ZoneName]; path: Position[] }[];
+}
+
+// One per level, from the whole map to the closest zoom
+export type ZoneShapes = LevelShapes[];
 
 export type ZoneGraph = Graph<ZoneAttributes, LinkAttributes>;

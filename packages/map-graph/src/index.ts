@@ -4,6 +4,7 @@ export { readZoneGraph, writeGdf, writeZoneGraph, type GdfTable } from "./gdf";
 export { findLevel } from "./levels";
 export { buildZoneGraph, type ZoneGraphResult, type ZoneGraphSettings } from "./graph";
 export type {
+  LevelShapes,
   FrontierAttributes,
   LinkAttributes,
   ParentAttributes,
@@ -13,4 +14,5 @@ export type {
   ZoneGraph,
   ZoneId,
   ZoneName,
+  ZoneShapes,
 } from "./types";

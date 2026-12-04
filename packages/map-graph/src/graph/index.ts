@@ -3,10 +3,11 @@ import Graph from "graphology";
 import { toMapCoordinates } from "../coordinates";
 import { type CutSettings, cutZones } from "../cut";
 import { getLevelName, getLevelZoom } from "../levels";
-import type { LinkAttributes, Point, PointId, ZoneAttributes, ZoneGraph, ZoneId, ZoneName } from "../types";
+import type { LinkAttributes, Point, PointId, ZoneAttributes, ZoneGraph, ZoneId, ZoneName, ZoneShapes } from "../types";
 import { addFrontierLinks } from "./frontiers";
 import { type MeasuresSettings, measureZone } from "./measures";
 import { addParentLinks } from "./parents";
+import { getLevelShapes } from "./shapes";
 import { type SpacingSettings, computeSpacings } from "./spacing";
 
 interface LevelsSettings {
@@ -24,6 +25,8 @@ export interface ZoneGraphResult {
   graph: ZoneGraph;
   // Zones of each point, one per level, from the whole map to the closest zoom
   pointZones: Map<PointId, ZoneName[]>;
+  // To draw the zones: the graph does not have their shapes
+  shapes: ZoneShapes;
 }
 
 function groupByZone(points: Point[], zoneIds: Map<PointId, ZoneId>): Point[][] {
@@ -52,6 +55,7 @@ export function buildZoneGraph(points: Point[], optSettings: Partial<ZoneGraphSe
   const pointZones = new Map<PointId, ZoneName[]>();
   for (const { id } of mapPoints) pointZones.set(id, []);
 
+  const shapes: ZoneShapes = [];
   for (let i = 0; i < levels; i++) {
     const level = getLevelName(i);
     const zoom = getLevelZoom(i);
@@ -71,9 +75,10 @@ export function buildZoneGraph(points: Point[], optSettings: Partial<ZoneGraphSe
     });
 
     addFrontierLinks(graph, cut.frontiers, names);
+    shapes.push(getLevelShapes(cut, names));
   }
 
   addParentLinks(graph, pointZones);
 
-  return { graph, pointZones };
+  return { graph, pointZones, shapes };
 }

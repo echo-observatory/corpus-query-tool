@@ -1,4 +1,4 @@
-import type { CellId, ZoneId } from "../types";
+import type { CellId, Position, ZoneId } from "../types";
 import type { DensityGrid } from "./density";
 import { NO_ZONE, type ZoneGrid } from "./zones";
 
@@ -12,29 +12,35 @@ export interface Border {
   ratio: number;
 }
 
+// A side between two cells, in cells from the origin of the grid
+export interface BorderSide {
+  from: Position;
+  to: Position;
+}
+
 /**
  * Calls the callback for each side between two cells of different zones, with
- * these zones, always in the same order, and the density there.
+ * these zones, always in the same order, the density there, and the side.
  */
 export function forEachBorderSide(
   { size, density }: DensityGrid,
   { cellZones }: ZoneGrid,
-  callback: (a: ZoneId, b: ZoneId, density: number) => void,
+  callback: (a: ZoneId, b: ZoneId, density: number, side: BorderSide) => void,
 ): void {
-  function visitSide(cell1: CellId, cell2: CellId) {
+  function visitSide(cell1: CellId, cell2: CellId, from: Position, to: Position) {
     const zone1 = cellZones[cell1];
     const zone2 = cellZones[cell2];
     if (zone1 === zone2 || zone1 === NO_ZONE || zone2 === NO_ZONE) return;
 
-    callback(Math.min(zone1, zone2), Math.max(zone1, zone2), Math.min(density[cell1], density[cell2]));
+    callback(Math.min(zone1, zone2), Math.max(zone1, zone2), Math.min(density[cell1], density[cell2]), { from, to });
   }
 
   // Comparing each cell with the next ones is enough to see all borders.
   for (let row = 0; row < size; row++) {
     for (let column = 0; column < size; column++) {
       const cell = row * size + column;
-      if (column + 1 < size) visitSide(cell, cell + 1);
-      if (row + 1 < size) visitSide(cell, cell + size);
+      if (column + 1 < size) visitSide(cell, cell + 1, [column + 1, row], [column + 1, row + 1]);
+      if (row + 1 < size) visitSide(cell, cell + size, [column, row + 1], [column + 1, row + 1]);
     }
   }
 }

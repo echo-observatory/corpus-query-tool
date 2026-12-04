@@ -1,4 +1,4 @@
-import { type Border, findBorders, forEachBorderSide } from "./borders";
+import { type Border, type BorderSide, findBorders, forEachBorderSide } from "./borders";
 import type { DensityGrid } from "./density";
 import type { ZoneGrid } from "./zones";
 
@@ -15,6 +15,11 @@ const DEFAULT_FRONTIERS_SETTINGS: FrontiersSettings = {
   minBorderLength: 1.5,
 };
 
+export interface Frontier extends Border {
+  // Only those that are not in a void
+  sides: BorderSide[];
+}
+
 /**
  * Finds the frontiers: the borders that are long enough, and not in a void.
  */
@@ -22,17 +27,21 @@ export function findFrontiers(
   densityGrid: DensityGrid,
   zoneGrid: ZoneGrid,
   optSettings: Partial<FrontiersSettings> = {},
-): Border[] {
+): Frontier[] {
   const { minBorderDensity, minBorderLength } = { ...DEFAULT_FRONTIERS_SETTINGS, ...optSettings };
 
-  // Length of each border, in cells
-  const lengths = new Map<string, number>();
-  forEachBorderSide(densityGrid, zoneGrid, (a, b, density) => {
+  const borderSides = new Map<string, BorderSide[]>();
+  forEachBorderSide(densityGrid, zoneGrid, (a, b, density, side) => {
     if (density < minBorderDensity) return;
     const key = `${a} ${b}`;
-    lengths.set(key, (lengths.get(key) ?? 0) + 1);
+    const sides = borderSides.get(key);
+    if (sides) sides.push(side);
+    else borderSides.set(key, [side]);
   });
 
-  const minCells = minBorderLength * densityGrid.cellsPerBandwidth;
-  return findBorders(densityGrid, zoneGrid).filter(({ a, b }) => (lengths.get(`${a} ${b}`) ?? 0) >= minCells);
+  // Each side is as long as a cell.
+  const minSides = minBorderLength * densityGrid.cellsPerBandwidth;
+  return findBorders(densityGrid, zoneGrid)
+    .map((border) => ({ ...border, sides: borderSides.get(`${border.a} ${border.b}`) ?? [] }))
+    .filter(({ sides }) => sides.length >= minSides);
 }
