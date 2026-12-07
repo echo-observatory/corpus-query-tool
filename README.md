@@ -127,4 +127,8 @@ Claude Desktop only runs STDIO servers. To use it, run a release with the
 paths of `packages/server/bin/mode-a.js` and of a release folder (such as
 `.dev/release`) as arguments. `mode-a` also serves the GUI of the release on
 `127.0.0.1`, on a free port, under `/<release hash>/`, and results link to it.
-It writes the URL of the GUI to stderr.
+It writes the URL of the GUI to stderr. With `--public-url <url>`, where the
+same release is published, results also get public links. At start, `mode-a`
+checks the release hash in the manifest at this URL: if it differs, or if the
+URL cannot be reached, results only get local links, and the reason goes to
+stderr.

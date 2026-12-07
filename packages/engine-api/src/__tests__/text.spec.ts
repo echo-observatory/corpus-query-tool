@@ -20,6 +20,16 @@ describe("formatForAgents", () => {
     );
   });
 
+  it("adds a public link with the release hash, when there is a public GUI", () => {
+    const response = { ok: true as const, query, result: { total: 1 } };
+    const publicGui = { url: "https://example.org/corpus/", release: "abc" };
+    expect(formatForAgents(response, "http://localhost:5173/", publicGui)).toBe(
+      '{"link":"http://localhost:5173/#?tool=search_claims&limit=1",' +
+        '"public_link":"https://example.org/corpus/#?tool=search_claims&limit=1&release=abc",' +
+        '"query":{"tool":"search_claims","params":{"limit":1}},"result":{"total":1}}',
+    );
+  });
+
   it("writes errors as they are, without a link", () => {
     const response = { ok: false as const, query, error: "Failed." };
     expect(formatForAgents(response)).toBe("Failed.");

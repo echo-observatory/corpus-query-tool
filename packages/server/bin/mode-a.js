@@ -1,16 +1,32 @@
 #!/usr/bin/env node
 // Runs a release folder as an MCP server over STDIO (Mode A). stdout is the
 // MCP channel: messages go to stderr.
+const { parseArgs } = require("node:util");
 const { loadRelease, startServer } = require("@corpus-query-tool/server");
 
-const args = process.argv.slice(2);
-if (args.length !== 1) {
-  console.error("Usage: mode-a <release folder>");
+const USAGE = "Usage: mode-a [--public-url <url>] <release folder>";
+
+let args;
+try {
+  args = parseArgs({
+    options: {
+      // Where the same release is published, if anywhere: results then get
+      // public links too.
+      "public-url": { type: "string" },
+    },
+    allowPositionals: true,
+  });
+} catch (error) {
+  console.error(`${error.message}\n${USAGE}`);
+  process.exit(1);
+}
+if (args.positionals.length !== 1) {
+  console.error(USAGE);
   process.exit(1);
 }
 
-loadRelease(args[0])
-  .then((release) => startServer({ release }))
+loadRelease(args.positionals[0])
+  .then((release) => startServer({ release, publicUrl: args.values["public-url"] }))
   .catch((error) => {
     console.error(error.message);
     process.exitCode = 1;
