@@ -65,10 +65,17 @@ export function defineTool<Name extends string, Params extends z.ZodRawShape, Re
       const error = checkFilters(corpus, data);
       if (error) return { ok: false, query: { tool: tool.name, params }, error };
 
+      // Zod keeps a key that was given, even when its value becomes undefined,
+      // such as an empty text filter. The canonical query leaves it out.
+      const canonicalParams = { ...parsed.data };
+      for (const [name, value] of Object.entries(canonicalParams)) {
+        if (value === undefined) delete canonicalParams[name as keyof typeof canonicalParams];
+      }
+
       const selection = selectClaims(corpus, data);
       return {
         ok: true,
-        query: { tool: tool.name, params: parsed.data },
+        query: { tool: tool.name, params: canonicalParams },
         selection: selection.map((claim) => claim.id),
         result: tool.execute(corpus, selection, data),
       };

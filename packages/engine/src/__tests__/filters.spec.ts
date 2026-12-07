@@ -9,9 +9,12 @@ import { MAP_FILES, hostOf } from "./utils";
 // in A2, B3 and cluster 1.
 const FILES = {
   ...MAP_FILES,
-  "data/actors.csv": "id,name,kind\nactor-1,Alice,person\n",
+  "data/actors.csv": "id,name,kind\nactor-1,Alice,person\nactor-2,Bob Inc.,organisation\n",
   "data/claims.csv":
-    "id,actor,text,from,to\nclaim-1,actor-1,First.,,\nclaim-2,actor-1,Second.,,\nclaim-3,actor-1,Third.,,\n",
+    "id,actor,text,from,to\n" +
+    "claim-1,actor-1,The harbour opens.,,\n" +
+    "claim-2,actor-1,Second.,,\n" +
+    "claim-3,actor-2,The HARBOUR closes.,,\n",
 };
 
 async function run(params: Query["params"]) {
@@ -26,6 +29,24 @@ async function select(params: Query["params"]): Promise<string[]> {
 }
 
 describe("filters", () => {
+  it("selects the claims whose text has a substring, case-insensitive", async () => {
+    expect(await select({ text: "Harbour" })).toEqual(["claim-1", "claim-3"]);
+    expect(await select({ text: "bour cl" })).toEqual(["claim-3"]);
+    expect(await select({ text: "ferry" })).toEqual([]);
+  });
+
+  it("trims and lowercases the text filter", async () => {
+    const { query } = await run({ text: "  The Harbour " });
+    expect(query.params).toMatchObject({ text: "the harbour" });
+  });
+
+  it("leaves an empty text filter out of the query, and does not filter on it", async () => {
+    const response = await run({ text: "  " });
+    expect(response.query.params).not.toHaveProperty("text");
+    expect(response).toMatchObject({ ok: true, selection: ["claim-1", "claim-2", "claim-3"] });
+    expect(encodeLink({ query: response.query })).not.toContain("text");
+  });
+
   it("selects the claims of zones, of any level", async () => {
     expect(await select({ zone: ["A1"] })).toEqual(["claim-1", "claim-2"]);
     expect(await select({ zone: ["B2", "A2"] })).toEqual(["claim-2", "claim-3"]);
@@ -59,7 +80,12 @@ describe("filters", () => {
   });
 
   it("gives the same query back from its link", async () => {
-    const queries: Query["params"][] = [{}, { zone: ["A1"], cluster: [0] }, { zone: ["A1", "B2"], cluster: [0, 1] }];
+    const queries: Query["params"][] = [
+      {},
+      { zone: ["A1"], cluster: [0] },
+      { zone: ["A1", "B2"], cluster: [0, 1] },
+      { text: "The harbour, & more" },
+    ];
     for (const params of queries) {
       const { query } = await run(params);
       const link = decodeLink(encodeLink({ query }));
