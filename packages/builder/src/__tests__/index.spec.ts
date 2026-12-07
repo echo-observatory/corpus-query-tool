@@ -1,8 +1,11 @@
 import { strToU8, zipSync } from "fflate";
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+
+import { getReleaseHash } from "@corpus-query-tool/engine-api";
 
 import { buildRelease } from "../index";
 
@@ -11,10 +14,12 @@ function field(name: string, type = "string") {
 }
 
 // A minimal snapshot: claims have a flex field and no dates.
-function snapshotFiles(specVersion = "1.0.0"): Record<string, string> {
+// A null version leaves it out of the descriptor.
+function snapshotFiles(specVersion = "1.0.0", version: string | null = "1.2.0"): Record<string, string> {
   const descriptor = {
     name: "test-corpus",
     title: "Test corpus",
+    ...(version !== null && { version }),
     snapshot: {
       spec_version: specVersion,
       claim_inference: { description: "How claims are made." },
@@ -159,8 +164,38 @@ describe("buildRelease", () => {
     const out = await mkdtemp(join(tmpdir(), "release-"));
     await writeFile(join(out, "old.txt"), "old");
     await buildRelease({ snapshot: await snapshotFolder(snapshotFiles()), out, force: true });
-    expect(await readdir(out)).toEqual(["data"]);
+    expect((await readdir(out)).sort()).toEqual(["data", "manifest.json"]);
     expect(await readRelease(out)).toEqual(EXPECTED);
+  });
+
+  it("writes the manifest of all files", async () => {
+    const out = await mkdtemp(join(tmpdir(), "release-"));
+    await buildRelease({ snapshot: await snapshotFolder(snapshotFiles()), out });
+    const manifest = JSON.parse(await readFile(join(out, "manifest.json"), "utf8"));
+
+    const files = Object.entries(EXPECTED)
+      .map(([file, text]) => ({ path: `data/${file}`, checksum: createHash("sha256").update(text).digest("hex") }))
+      .sort((a, b) => (a.path < b.path ? -1 : 1));
+    expect(manifest).toEqual({
+      engine_api_version: "0.0.0",
+      corpus: { id: "test-corpus", name: "Test corpus", version: "1.2.0" },
+      files,
+      release_hash: await getReleaseHash(files),
+    });
+  });
+
+  it("takes the corpus version from the options when the snapshot has none", async () => {
+    const out = await mkdtemp(join(tmpdir(), "release-"));
+    const snapshot = await snapshotFolder(snapshotFiles("1.0.0", null));
+    await buildRelease({ snapshot, out, force: true, corpusVersion: "7" });
+    const manifest = JSON.parse(await readFile(join(out, "manifest.json"), "utf8"));
+    expect(manifest.corpus.version).toBe("7");
+  });
+
+  it("refuses a snapshot without a version, when the options have none", async () => {
+    const out = await mkdtemp(join(tmpdir(), "release-"));
+    const snapshot = await snapshotFolder(snapshotFiles("1.0.0", null));
+    await expect(buildRelease({ snapshot, out })).rejects.toThrow("--corpus-version");
   });
 
   it("leaves the old release as it was when a build fails", async () => {

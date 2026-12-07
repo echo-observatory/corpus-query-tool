@@ -1,5 +1,5 @@
 import { type ReleaseEngine, type ToolResponse, createEngine } from "@corpus-query-tool/engine";
-import type { EngineHost, Manifest } from "@corpus-query-tool/engine-api";
+import { type EngineHost, MANIFEST_PATH, type Manifest } from "@corpus-query-tool/engine-api";
 import type { ZoneShapes } from "@corpus-query-tool/map-graph";
 
 import { getClusterColors } from "./clusterColors";
@@ -19,24 +19,15 @@ export type MapResponse = Extract<ToolResponse<"map_claims">, { ok: true }>;
  * the page.
  */
 export async function loadRelease(): Promise<Release> {
-  // TODO: read the release manifest, once the builder writes it
-  const manifest: Manifest = {
-    engine_api_version: "0.0.0",
-    corpus: { id: "unknown", name: "unknown", version: "0" },
-    files: [],
-    release_hash: "unknown",
+  const readFile = async (path: string) => {
+    const response = await fetch(path);
+    if (!response.ok || !response.body) {
+      throw new Error(`Cannot read "${path}" (HTTP ${response.status}).`);
+    }
+    return response.body;
   };
-
-  const host: EngineHost = {
-    manifest,
-    readFile: async (path) => {
-      const response = await fetch(path);
-      if (!response.ok || !response.body) {
-        throw new Error(`Cannot read "${path}" (HTTP ${response.status}).`);
-      }
-      return response.body;
-    },
-  };
+  const manifest: Manifest = await new Response(await readFile(MANIFEST_PATH)).json();
+  const host: EngineHost = { manifest, readFile };
 
   const [engine, shapesFile] = await Promise.all([createEngine(host), host.readFile("data/zone_shapes.json")]);
   return {

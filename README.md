@@ -73,7 +73,10 @@ npm run build-release -- <snapshot> <release folder>
 ```
 
 It refuses a release folder that is not empty. Add `--force` to replace it.
-For now, it only writes the release data (`data/`).
+The corpus version comes from the `version` of `datapackage.json`. If the
+snapshot has none, give one with `--corpus-version <version>`.
+For now, it only writes the release data (`data/`) and its manifest
+(`manifest.json`).
 
 ## Development
 

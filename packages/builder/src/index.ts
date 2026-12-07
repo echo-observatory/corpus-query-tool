@@ -2,6 +2,7 @@ import { mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { fieldsOf, readDescriptor } from "./descriptor";
+import { writeManifest } from "./manifest";
 import { writeMap } from "./map";
 import { openSnapshot } from "./snapshot";
 import { columnsOf, convertTable, describeColumns } from "./tables";
@@ -13,6 +14,8 @@ export interface BuildOptions {
   out: string;
   // Replaces the output folder if it is not empty.
   force?: boolean;
+  // The version of the corpus, if the snapshot has none.
+  corpusVersion?: string;
 }
 
 // Standard fields of the snapshot format 1.x, and their release names (see
@@ -48,10 +51,15 @@ async function checkOutput(out: string, force: boolean): Promise<void> {
 }
 
 // Writes the release files into the given folder.
-// TODO: engine.js, GUI files and manifest
-async function writeRelease(path: string, folder: string): Promise<void> {
+// TODO: engine.js and GUI files
+async function writeRelease(path: string, folder: string, corpusVersion?: string): Promise<void> {
   const snapshot = await openSnapshot(path);
   const descriptor = await readDescriptor(snapshot);
+
+  const version = descriptor.version ?? corpusVersion;
+  if (version === undefined) {
+    throw new Error("The snapshot has no version: give one with --corpus-version.");
+  }
 
   const claimFields = fieldsOf(descriptor, "inferred_claims");
   const actorFields = fieldsOf(descriptor, "inferred_actors");
@@ -74,6 +82,9 @@ async function writeRelease(path: string, folder: string): Promise<void> {
   await convertTable(snapshot, "data/inferred_actors.csv", join(data, "actors.csv"), actorColumns);
   await convertTable(snapshot, "data/inferred_claims.csv", join(data, "claims.csv"), claimColumns);
   await writeMap(snapshot, data);
+
+  // Last: it lists all the other files.
+  await writeManifest(folder, { id: descriptor.name, name: corpus.title, version });
 }
 
 /**
@@ -81,7 +92,7 @@ async function writeRelease(path: string, folder: string): Promise<void> {
  * renames it: a failed build leaves the old release as it was, and programs
  * watching the output folder never see a partial release.
  */
-export async function buildRelease({ snapshot: path, out, force = false }: BuildOptions): Promise<void> {
+export async function buildRelease({ snapshot: path, out, force = false, corpusVersion }: BuildOptions): Promise<void> {
   await checkOutput(out, force);
 
   // Not mkdtemp: it gives the folder mode 700, which the release would keep.
@@ -89,7 +100,7 @@ export async function buildRelease({ snapshot: path, out, force = false }: Build
   await rm(temp, { recursive: true, force: true });
   await mkdir(temp, { recursive: true });
   try {
-    await writeRelease(path, temp);
+    await writeRelease(path, temp, corpusVersion);
   } catch (error) {
     await rm(temp, { recursive: true });
     throw error;
