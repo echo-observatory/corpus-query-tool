@@ -208,7 +208,7 @@ function GraphItems({ colors }: { colors: Map<number, string> }) {
             </>
           }
           label="Zones"
-          note="size by spread, shade by density"
+          note="size by spread, shade by density, ring by cluster"
         />
         <Item
           symbol={

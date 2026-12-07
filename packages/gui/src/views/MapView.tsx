@@ -1,6 +1,7 @@
 import { SigmaContainer, useSigma } from "@react-sigma/core";
 import "@react-sigma/core/lib/style.css";
 import { layerBorder } from "@sigma/node-border";
+import { layerPiechart } from "@sigma/node-piechart";
 import Graph from "graphology";
 import type { Attributes } from "graphology-types";
 import { useEffect, useLayoutEffect, useMemo } from "react";
@@ -16,6 +17,7 @@ import type { MapResponse, Release } from "../lib/engine";
 import { LABEL_FONT, getClaimLabel } from "../lib/labels";
 import { BACKGROUND_CLAIM_OPACITY, ZONE_BORDER_COLOR } from "../lib/mapColors";
 import type { MapStep } from "../lib/steps";
+import { getSliceColors, getSliceValueAttribute } from "../lib/zoneColors";
 import { readZones } from "../lib/zones";
 import { MapCamera } from "./MapCamera";
 import { MapFrame } from "./MapFrame";
@@ -31,85 +33,120 @@ const SETTINGS: Partial<Settings> = {
   enableCameraRotation: false,
 };
 
-const PRIMITIVES = {
-  nodes: {
-    layers: [
-      layerBorder({
-        borders: [
-          { size: 1, mode: "pixels", color: { attribute: "borderColor" } },
-          { size: 0, fill: true, color: { attribute: "color" } },
-        ],
-      }),
-    ],
-    variables: { borderColor: { type: "color", default: "#000" } },
-  },
-  depthLayers: ["background", "edges", "topEdges", "nodes", "topNodes"],
-} as const;
+// The primitives of the map: the pie charts of zones need the colors of
+// clusters.
+function getPrimitives(sliceColors: string[]) {
+  return {
+    nodes: {
+      layers: [
+        // Under the border layer: only zones show it, in their ring.
+        layerPiechart({
+          slices: sliceColors.map((color, i) => ({ color, value: { attribute: getSliceValueAttribute(i) } })),
+          defaultColor: "transparent",
+        }),
+        layerBorder({
+          borders: [
+            { size: 1, mode: "pixels", color: { attribute: "borderColor" } },
+            { size: { attribute: "ringSize" }, mode: "relative", color: "transparent" },
+            { size: 0, fill: true, color: { attribute: "color" } },
+          ],
+        }),
+      ],
+      variables: {
+        borderColor: { type: "color", default: "#000" },
+        // The width of the ring of zones, relative to their size
+        ringSize: { type: "number", default: 0 },
+        ...Object.fromEntries(
+          sliceColors.map((_, i) => [getSliceValueAttribute(i), { type: "number", default: 0 }] as const),
+        ),
+      },
+    },
+    depthLayers: ["background", "edges", "topEdges", "nodes", "topNodes"],
+  } as const;
+}
+
+type Primitives = ReturnType<typeof getPrimitives>;
+
+// The width of the ring of zones, relative to their size
+const ZONE_RING_SIZE = 0.35;
 
 interface MapState {
   step: MapStep;
 }
 
-const OPTIONS: SigmaOptions<Attributes, Attributes, Attributes, unknown, unknown, MapState, typeof PRIMITIVES> = {
-  settings: SETTINGS,
-  primitives: PRIMITIVES,
-  customGraphState: { step: "claims" },
-  styles: {
-    nodes: [
-      DEFAULT_STYLES.nodes,
-      {
-        zIndex: { attribute: "zIndex", defaultValue: 0 },
-        borderColor: { attribute: "borderColor" },
-        labelFont: LABEL_FONT,
-        labelColor: "#000",
-        // Only claims react to the mouse, at their own step.
-        depth: "nodes",
-        labelVisibility: "hidden",
-        backdropVisibility: "hidden",
-      },
-      {
-        when: ({ kind }, { isHovered }, { step }) => kind === "claim" && step === "claims" && isHovered,
-        then: {
-          depth: "topNodes",
-          labelVisibility: "visible",
-          labelPosition: "above",
-          backdropVisibility: "visible",
-          backdropShadowColor: "transparent",
-          backdropBorderColor: ZONE_BORDER_COLOR,
-          backdropBorderWidth: 1,
+function getOptions(
+  clusterColors: Map<number, string>,
+): SigmaOptions<Attributes, Attributes, Attributes, unknown, unknown, MapState, Primitives> {
+  const sliceColors = getSliceColors(clusterColors);
+  return {
+    settings: SETTINGS,
+    primitives: getPrimitives(sliceColors),
+    customGraphState: { step: "claims" },
+    styles: {
+      nodes: [
+        DEFAULT_STYLES.nodes,
+        {
+          zIndex: { attribute: "zIndex", defaultValue: 0 },
+          ...Object.fromEntries(
+            sliceColors.map((_, i) => [
+              getSliceValueAttribute(i),
+              { attribute: getSliceValueAttribute(i), defaultValue: 0 },
+            ]),
+          ),
+          borderColor: { attribute: "borderColor" },
+          labelFont: LABEL_FONT,
+          labelColor: "#000",
+          // Only claims react to the mouse, at their own step.
+          depth: "nodes",
+          labelVisibility: "hidden",
+          backdropVisibility: "hidden",
         },
-      },
-      {
-        // Claims behind the graph of zones: they help to follow it when it changes.
-        when: ({ kind }, _state, { step }) => kind === "claim" && step === "graph",
-        then: {
-          depth: "background",
-          opacity: BACKGROUND_CLAIM_OPACITY,
+        {
+          when: ({ kind }, { isHovered }, { step }) => kind === "claim" && step === "claims" && isHovered,
+          then: {
+            depth: "topNodes",
+            labelVisibility: "visible",
+            labelPosition: "above",
+            backdropVisibility: "visible",
+            backdropShadowColor: "transparent",
+            backdropBorderColor: ZONE_BORDER_COLOR,
+            backdropBorderWidth: 1,
+          },
         },
-      },
-      {
-        whenData: { kind: "zone" },
-        then: {
-          borderColor: ZONE_BORDER_COLOR,
-          labelVisibility: "visible",
-          labelPosition: "over",
+        {
+          // Claims behind the graph of zones: they help to follow it when it changes.
+          when: ({ kind }, _state, { step }) => kind === "claim" && step === "graph",
+          then: {
+            depth: "background",
+            opacity: BACKGROUND_CLAIM_OPACITY,
+          },
         },
-      },
-      {
-        // Only a label: the node has no size. There is always a claim under it, at the center of the zone.
-        whenData: { kind: "zoneName" },
-        then: {
-          depth: "topNodes",
-          labelVisibility: "visible",
-          labelPosition: "over",
-          labelBackgroundColor: "#ffffffcc",
-          labelBackgroundPadding: 2,
+        {
+          whenData: { kind: "zone" },
+          then: {
+            borderColor: ZONE_BORDER_COLOR,
+            // The colors of its selected claims, around its density
+            ringSize: ZONE_RING_SIZE,
+            labelVisibility: "visible",
+            labelPosition: "over",
+          },
         },
-      },
-    ],
-    edges: DEFAULT_STYLES.edges,
-  },
-};
+        {
+          // Only a label: the node has no size. There is always a claim under it, at the center of the zone.
+          whenData: { kind: "zoneName" },
+          then: {
+            depth: "topNodes",
+            labelVisibility: "visible",
+            labelPosition: "over",
+            labelBackgroundColor: "#ffffffcc",
+            labelBackgroundPadding: 2,
+          },
+        },
+      ],
+      edges: DEFAULT_STYLES.edges,
+    },
+  };
+}
 
 // The claims as a graph without edges, which is what sigma draws.
 function buildGraph({ points }: ClaimMap, claims: Map<string, Claim>): Graph {
@@ -175,6 +212,7 @@ export function MapView({
   const { viewport } = query.params;
   const level = getViewportLevel(map, parseViewport(viewport));
 
+  const options = useMemo(() => getOptions(clusterColors), [clusterColors]);
   const graph = useMemo(() => buildGraph(map, claims), [map, claims]);
   const { zones, links } = useMemo(() => readZones(result.graph), [result.graph]);
 
@@ -185,14 +223,14 @@ export function MapView({
   );
 
   return (
-    <SigmaContainer graph={graph} options={OPTIONS}>
+    <SigmaContainer graph={graph} options={options}>
       <MapStepState step={step} />
       <MapCamera viewport={viewport} onViewportChange={onViewportChange} />
       {step === "zones" && <MapZones map={map} level={level} shapes={zoneShapes[level]} />}
       {step === "graph" && (
         <>
           <MapFrame viewport={viewport} />
-          <MapZoneGraph level={level} zones={zones} links={links} />
+          <MapZoneGraph level={level} zones={zones} links={links} clusterColors={clusterColors} />
         </>
       )}
       <MapZoom />
