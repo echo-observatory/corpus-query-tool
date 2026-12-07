@@ -6,7 +6,7 @@ import { getViewportLevel, parseViewport } from "@corpus-query-tool/engine";
 import { NO_CLUSTER_COLOR, OTHER_CLUSTERS_COLOR, UNSELECTED_COLOR } from "../lib/clusterColors";
 import type { MapResponse, Release } from "../lib/engine";
 import {
-  BACKGROUND_CLAIM_COLOR,
+  BACKGROUND_CLAIM_OPACITY,
   DENSITY_COLORS,
   FRONTIER_COLOR,
   LINK_COLOR,
@@ -85,7 +85,7 @@ export function MapLegend({
             <ClaimItems colors={clusterColors} hasUnselected={hasUnselected} />
           )}
           {step === "zones" && <ZoneItems />}
-          {step === "graph" && <GraphItems />}
+          {step === "graph" && <GraphItems colors={clusterColors} />}
           {(step === "zones" || step === "graph") && <LevelItem level={level} levelCount={zoneShapes.length} />}
         </>
       )}
@@ -129,10 +129,22 @@ function Line({ color, width }: { color: string; width: number }) {
   return <span style={{ background: color, width: 14, height: width }} />;
 }
 
-function ClaimItems({ colors, hasUnselected }: ClaimItemsProps) {
+// The colors of clusters, largest first, without the claims in no cluster
+function getClusterColors(colors: Map<number, string>): string[] {
   // Clusters are sorted by size, after the claims in no cluster.
-  const clusterColors = [...colors].filter(([cluster]) => cluster !== -1).map(([, color]) => color);
-  const examples = clusterColors.filter((color) => color !== OTHER_CLUSTERS_COLOR).slice(0, 3);
+  return [...colors].filter(([cluster]) => cluster !== -1).map(([, color]) => color);
+}
+
+// The colors of the 3 largest clusters, to show what claims look like
+function getExampleColors(colors: Map<number, string>): string[] {
+  return getClusterColors(colors)
+    .filter((color) => color !== OTHER_CLUSTERS_COLOR)
+    .slice(0, 3);
+}
+
+function ClaimItems({ colors, hasUnselected }: ClaimItemsProps) {
+  const clusterColors = getClusterColors(colors);
+  const examples = getExampleColors(colors);
 
   return (
     <Group>
@@ -149,7 +161,9 @@ function ClaimItems({ colors, hasUnselected }: ClaimItemsProps) {
         <Item symbol={<Disc color={OTHER_CLUSTERS_COLOR} />} label="Smaller clusters" />
       )}
       <Item symbol={<Disc color={NO_CLUSTER_COLOR} />} label="No cluster" />
-      {hasUnselected && <Item symbol={<Disc color={UNSELECTED_COLOR} />} label="Filtered out" />}
+      {hasUnselected && (
+        <Item symbol={<Disc color="transparent" borderColor={UNSELECTED_COLOR} />} label="Filtered out" />
+      )}
     </Group>
   );
 }
@@ -182,7 +196,7 @@ function ZoneItems() {
   );
 }
 
-function GraphItems() {
+function GraphItems({ colors }: { colors: Map<number, string> }) {
   return (
     <>
       <Group>
@@ -210,7 +224,9 @@ function GraphItems() {
       <Group>
         <Item symbol={<span className="viewport" />} label="Viewport" note="where agents look" />
         <Item
-          symbol={<Disc color="transparent" borderColor={BACKGROUND_CLAIM_COLOR} size={9} />}
+          symbol={getExampleColors(colors).map((color) => (
+            <Disc key={color} color={color} opacity={BACKGROUND_CLAIM_OPACITY} />
+          ))}
           label="Claims"
           note="hidden from agents"
         />

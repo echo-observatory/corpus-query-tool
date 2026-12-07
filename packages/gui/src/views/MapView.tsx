@@ -14,7 +14,7 @@ import { MAX_RATIO, MIN_RATIO } from "../lib/camera";
 import { UNSELECTED_COLOR } from "../lib/clusterColors";
 import type { MapResponse, Release } from "../lib/engine";
 import { LABEL_FONT, getClaimLabel } from "../lib/labels";
-import { BACKGROUND_CLAIM_COLOR, ZONE_BORDER_COLOR } from "../lib/mapColors";
+import { BACKGROUND_CLAIM_OPACITY, ZONE_BORDER_COLOR } from "../lib/mapColors";
 import type { MapStep } from "../lib/steps";
 import { readZones } from "../lib/zones";
 import { MapCamera } from "./MapCamera";
@@ -59,7 +59,7 @@ const OPTIONS: SigmaOptions<Attributes, Attributes, Attributes, unknown, unknown
       DEFAULT_STYLES.nodes,
       {
         zIndex: { attribute: "zIndex", defaultValue: 0 },
-        borderColor: { attribute: "color" },
+        borderColor: { attribute: "borderColor" },
         labelFont: LABEL_FONT,
         labelColor: "#000",
         // Only claims react to the mouse, at their own step.
@@ -80,12 +80,11 @@ const OPTIONS: SigmaOptions<Attributes, Attributes, Attributes, unknown, unknown
         },
       },
       {
-        // Claims behind the graph of zones: always the same, they help to follow it when it changes.
+        // Claims behind the graph of zones: they help to follow it when it changes.
         when: ({ kind }, _state, { step }) => kind === "claim" && step === "graph",
         then: {
           depth: "background",
-          color: "transparent",
-          borderColor: BACKGROUND_CLAIM_COLOR,
+          opacity: BACKGROUND_CLAIM_OPACITY,
         },
       },
       {
@@ -121,8 +120,9 @@ function buildGraph({ points }: ClaimMap, claims: Map<string, Claim>): Graph {
   return graph;
 }
 
-// Selected claims have the color of their cluster, and are drawn on top. When
-// a value of a filter is highlighted, only its claims are, selected or not.
+// Selected claims have the color of their cluster, and are drawn on top. The
+// others are only outlined. When a value of a filter is highlighted, only its
+// claims are, selected or not.
 function showSelection(
   graph: Graph,
   { points }: ClaimMap,
@@ -136,13 +136,15 @@ function showSelection(
       const point = points.get(id);
       // Zones are in the graph too.
       if (!point) return attributes;
+      const color = colors.get(point.cluster);
       return {
         ...attributes,
-        color: selected.has(id) ? colors.get(point.cluster) : UNSELECTED_COLOR,
+        color: selected.has(id) ? color : "transparent",
+        borderColor: selected.has(id) ? color : UNSELECTED_COLOR,
         zIndex: selected.has(id) ? 1 : 0,
       };
     },
-    { attributes: ["color", "zIndex"] },
+    { attributes: ["color", "borderColor", "zIndex"] },
   );
 }
 

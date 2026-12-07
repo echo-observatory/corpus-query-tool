@@ -1,5 +1,3 @@
-import { NO_CLUSTER_COLOR } from "./clusterColors";
-
 // $primary in index.scss, since other hues are for clusters
 const ZONE_COLOR = [91, 78, 115];
 
@@ -13,8 +11,9 @@ export const ZONE_BORDER_COLOR = `rgb(${ZONE_COLOR.join(", ")})`;
 // The same for all frontiers: only density makes the map darker.
 export const FRONTIER_COLOR = ZONE_BORDER_COLOR;
 export const LINK_COLOR = "#9a94a6";
-// Grey too, like the claims in no cluster
-export const BACKGROUND_CLAIM_COLOR = NO_CLUSTER_COLOR;
+// Claims behind the graph of zones are drawn as in the other steps, but pale,
+// so that zones stand out.
+export const BACKGROUND_CLAIM_OPACITY = 0.25;
 
 function getShade(strength: number): string {
   const channels = ZONE_COLOR.map((value) => Math.round(255 + (value - 255) * strength));
