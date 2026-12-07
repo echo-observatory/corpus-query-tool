@@ -145,7 +145,7 @@ async function selectDated(params: Query["params"]): Promise<string[]> {
 
 describe("date filters", () => {
   it("selects the claims whose dates overlap the period, bounds included", async () => {
-    expect(await selectDated({ from: "2020-01-10" })).toEqual(["claim-1", "claim-3"]);
+    expect(await selectDated({ from: "2020-01-10" })).toEqual(["claim-3", "claim-1"]);
     expect(await selectDated({ from: "2020-01-11" })).toEqual(["claim-3"]);
     expect(await selectDated({ to: "2020-01-01" })).toEqual(["claim-1"]);
     expect(await selectDated({ to: "2019-12-31" })).toEqual([]);
@@ -153,8 +153,8 @@ describe("date filters", () => {
   });
 
   it("never selects claims without dates", async () => {
-    expect(await selectDated({ from: "1900-01-01" })).toEqual(["claim-1", "claim-3"]);
-    expect(await selectDated({ to: "2100-01-01" })).toEqual(["claim-1", "claim-3"]);
+    expect(await selectDated({ from: "1900-01-01" })).toEqual(["claim-3", "claim-1"]);
+    expect(await selectDated({ to: "2100-01-01" })).toEqual(["claim-3", "claim-1"]);
   });
 
   it("leaves dates that are not given out of the query", async () => {

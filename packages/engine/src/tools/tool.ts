@@ -31,19 +31,33 @@ function formatError(error: z.ZodError): string {
  * The schema of all params validates queries, gives their canonical form, and
  * gives the JSON Schema for MCP.
  */
-export function defineTool<Name extends string, Params extends z.ZodRawShape, Result>(tool: {
+export function defineTool<
+  Name extends string,
+  Params extends z.ZodRawShape,
+  Result,
+  DatedParams extends z.ZodRawShape = Record<never, never>,
+>(tool: {
   name: Name;
   description: string;
   // Only the params of this tool
   params: Params;
-  // Describes the selected claims.
-  execute: (corpus: Corpus, selection: Claim[], params: z.output<z.ZodObject<Params>>) => Result;
+  // The params of this tool that only exist in a corpus with dates
+  datedParams?: DatedParams;
+  // Describes the selected claims. Dated params are undefined in a corpus
+  // without dates.
+  execute: (
+    corpus: Corpus,
+    selection: Claim[],
+    params: z.output<z.ZodObject<Params>> & { [K in keyof DatedParams]?: z.output<DatedParams[K]> },
+  ) => Result;
 }) {
-  // The canonical params, as the tool gets them
-  type CanonicalParams = Filters & z.output<z.ZodObject<Params>>;
+  // The canonical params, as the tool gets them. Dated params are undefined
+  // in a corpus without dates.
+  type CanonicalParams = Filters &
+    z.output<z.ZodObject<Params>> & { [K in keyof DatedParams]?: z.output<DatedParams[K]> };
 
-  const schema = z.strictObject({ ...FILTERS, ...tool.params });
-  const undatedSchema = schema.omit(DATE_FILTERS);
+  const schema = z.strictObject({ ...FILTERS, ...tool.datedParams, ...tool.params });
+  const undatedSchema = z.strictObject({ ...FILTERS, ...tool.params }).omit(DATE_FILTERS);
 
   function schemaOf(corpus: Corpus) {
     return corpus.dated ? schema : undatedSchema;
@@ -68,8 +82,8 @@ export function defineTool<Name extends string, Params extends z.ZodRawShape, Re
         return { ok: false, query: { tool: tool.name, params }, error: formatError(parsed.error) };
       }
 
-      // Sound: the schema is made of both, but TypeScript cannot follow it
-      // through the generic Params.
+      // Sound: the schema is made of them, but TypeScript cannot follow it
+      // through the generic params.
       const data = parsed.data as CanonicalParams;
 
       const error = checkFilters(corpus, data);
