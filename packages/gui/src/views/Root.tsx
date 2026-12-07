@@ -36,11 +36,14 @@ export function Root() {
 
   const engine = release?.engine;
 
-  // TODO: check the release hash of public links
   const link = useMemo(() => decodeLink(hash), [hash]);
+  // A public link from another release: its query could give another result
+  // here.
+  const otherRelease =
+    release && link?.release !== undefined && link.release !== release.manifest.release_hash ? link.release : null;
 
   useEffect(() => {
-    if (!engine || !link) return;
+    if (!engine || !link || otherRelease) return;
     // Ignores the response of a query that the URL no longer shows.
     let current = true;
     engine.runAny(link.query).then((response) => {
@@ -49,7 +52,7 @@ export function Root() {
     return () => {
       current = false;
     };
-  }, [engine, link]);
+  }, [engine, link, otherRelease]);
 
   // Replaces the current URL: moving the map must not fill the browser history.
   function changeQuery(query: Query) {
@@ -68,6 +71,22 @@ export function Root() {
     return (
       <main className="container py-3">
         <p>Loading the corpus...</p>
+      </main>
+    );
+  }
+
+  if (link && otherRelease) {
+    return (
+      <main className="container py-3">
+        <div className="alert alert-danger">
+          <p>
+            This link was made with another release of the corpus (<code>{otherRelease}</code>). This page runs the
+            release <code>{release.manifest.release_hash}</code>: the same query could give another result.
+          </p>
+          <a className="btn btn-outline-danger" href={encodeLink({ query: link.query })}>
+            Run the query on this release anyway
+          </a>
+        </div>
       </main>
     );
   }

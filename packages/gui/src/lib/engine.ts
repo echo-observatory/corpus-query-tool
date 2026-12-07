@@ -5,6 +5,7 @@ import type { ZoneShapes } from "@corpus-query-tool/map-graph";
 import { getClusterColors } from "./clusterColors";
 
 export interface Release {
+  manifest: Manifest;
   engine: ReleaseEngine;
   // These are not from the engine: only the GUI needs them.
   zoneShapes: ZoneShapes;
@@ -31,6 +32,7 @@ export async function loadRelease(): Promise<Release> {
 
   const [engine, shapesFile] = await Promise.all([createEngine(host), host.readFile("data/zone_shapes.json")]);
   return {
+    manifest,
     engine,
     zoneShapes: await new Response(shapesFile).json(),
     clusterColors: getClusterColors(engine.map.points.values()),
