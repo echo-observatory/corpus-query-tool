@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Serves a release folder as an MCP server over HTTP, for development.
 const { parseArgs } = require("node:util");
+const { createEngine } = require("@corpus-query-tool/engine");
 const { loadRelease } = require("@corpus-query-tool/server");
 const { startDevServer } = require("@corpus-query-tool/server/dev");
 
@@ -26,7 +27,7 @@ if (args.positionals.length !== 1) {
 }
 
 const port = Number(args.values.port);
-loadRelease(args.positionals[0])
+loadRelease(args.positionals[0], createEngine)
   .then((release) => startDevServer({ release, port, guiUrl: args.values["gui-url"] }))
   .then(() => console.log(`MCP server: http://127.0.0.1:${port}/mcp`))
   .catch((error) => {

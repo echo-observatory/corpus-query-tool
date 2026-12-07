@@ -6,7 +6,8 @@ import { createMcpServer } from "./mcp";
 import { checkPublicUrl } from "./public";
 import { startWebServer } from "./web";
 
-export { loadRelease } from "./release";
+export { type ReleaseFiles, extractRelease, getCacheFolder } from "./cache";
+export { type CreateEngine, loadRelease, requireEngine } from "./release";
 
 // A release, ready to serve: from Mode A's embedded folder, or Mode B's cache.
 export interface LoadedRelease {
