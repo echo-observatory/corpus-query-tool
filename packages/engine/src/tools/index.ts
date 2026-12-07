@@ -1,6 +1,7 @@
 import type { z } from "zod";
 
 import { mapClaims } from "./mapClaims";
+import { searchActors } from "./searchActors";
 import { searchClaims } from "./searchClaims";
 import type { ToolError, ToolSuccess } from "./tool";
 
@@ -17,6 +18,7 @@ import type { ToolError, ToolSuccess } from "./tool";
 // All tools, keyed by their own name. All types below derive from it.
 export const TOOLS = {
   [searchClaims.name]: searchClaims,
+  [searchActors.name]: searchActors,
   [mapClaims.name]: mapClaims,
 };
 type Tools = typeof TOOLS;

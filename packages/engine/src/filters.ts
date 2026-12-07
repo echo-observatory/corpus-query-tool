@@ -21,7 +21,7 @@ function listOf<Item extends string | number>(item: z.ZodType<Item, Item>, compa
  * undefined if it is empty, so that defineTool leaves it out of the canonical
  * query.
  */
-function substring() {
+export function substring() {
   return z
     .string()
     .trim()

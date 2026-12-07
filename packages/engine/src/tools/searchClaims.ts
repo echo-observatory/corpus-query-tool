@@ -1,17 +1,8 @@
 import { z } from "zod";
 
 import type { Claim } from "../corpus";
+import { compareStrings, pageParams } from "./pages";
 import { defineTool } from "./tool";
-
-const MAX_LIMIT = 50;
-
-// Compares as plain strings, by UTF-16 code unit, without locale: so
-// "claim-10" comes before "claim-2".
-function compareStrings(a: string, b: string): number {
-  if (a < b) return -1;
-  if (a > b) return 1;
-  return 0;
-}
 
 /**
  * Sorts claims by date, then by id. Without a sort, as in a corpus without
@@ -49,18 +40,7 @@ export const searchClaims = defineTool({
           "Claims without dates come last.",
       ),
   },
-  // coerce: links give all values as strings. <number>: the input type callers
-  // see, which coerce alone leaves as unknown.
-  params: {
-    offset: z.coerce.number<number>().int().min(0).default(0).describe("Number of claims to skip."),
-    limit: z.coerce
-      .number<number>()
-      .int()
-      .min(1)
-      .default(20)
-      .transform((limit) => Math.min(limit, MAX_LIMIT))
-      .describe(`Number of claims to return, at most ${MAX_LIMIT}.`),
-  },
+  params: pageParams("claims"),
   execute: (_corpus, selection, { sort, offset, limit }) => {
     const claims = sortClaims(selection, sort);
     return { total: selection.length, claims: claims.slice(offset, offset + limit) };
