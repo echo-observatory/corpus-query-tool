@@ -28,7 +28,7 @@ async function run(params: Query["params"]) {
 describe("map_claims", () => {
   it("shows the whole map by default", async () => {
     const { query, result } = await run({});
-    expect(query.params).toEqual({ zone: [], cluster: [], viewport: "50,50,100" });
+    expect(query.params).toEqual({ actor: [], zone: [], cluster: [], viewport: "50,50,100" });
     expect(result).toEqual({
       total: 3,
       total_in_frame: 3,

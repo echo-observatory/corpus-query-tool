@@ -24,7 +24,7 @@ describe("search_claims", () => {
   it("returns the canonical query with explicit defaults, the total and the claims", async () => {
     expect(await run({})).toEqual({
       ok: true,
-      query: { tool: "search_claims", params: { zone: [], cluster: [], offset: 0, limit: 20 } },
+      query: { tool: "search_claims", params: { actor: [], zone: [], cluster: [], offset: 0, limit: 20 } },
       selection: ["claim-1", "claim-2", "claim-3"],
       result: {
         total: 3,

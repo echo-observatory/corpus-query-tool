@@ -35,6 +35,12 @@ describe("filters", () => {
     expect(await select({ text: "ferry" })).toEqual([]);
   });
 
+  it("selects the claims of actors, by exact id", async () => {
+    expect(await select({ actor: ["actor-2"] })).toEqual(["claim-3"]);
+    expect(await select({ actor: ["actor-2", "actor-1"] })).toEqual(["claim-1", "claim-2", "claim-3"]);
+    expect(await select({ actor: ["actor"] })).toEqual([]);
+  });
+
   it("trims and lowercases the text filter", async () => {
     const { query } = await run({ text: "  The Harbour " });
     expect(query.params).toMatchObject({ text: "the harbour" });
@@ -63,7 +69,7 @@ describe("filters", () => {
   });
 
   it("does not filter on empty lists", async () => {
-    expect(await select({ zone: [], cluster: [] })).toEqual(["claim-1", "claim-2", "claim-3"]);
+    expect(await select({ actor: [], zone: [], cluster: [] })).toEqual(["claim-1", "claim-2", "claim-3"]);
   });
 
   it("returns the ids of all selected claims, whatever the tool and its params show of them", async () => {
@@ -75,8 +81,16 @@ describe("filters", () => {
   });
 
   it("sorts lists and removes duplicates", async () => {
-    const { query } = await run({ zone: ["B2", "A1", "B2"], cluster: ["10", 2, "2", -1] });
-    expect(query.params).toMatchObject({ zone: ["A1", "B2"], cluster: [-1, 2, 10] });
+    const { query } = await run({
+      actor: ["actor-2", "actor-1", "actor-2"],
+      zone: ["B2", "A1", "B2"],
+      cluster: ["10", 2, "2", -1],
+    });
+    expect(query.params).toMatchObject({
+      actor: ["actor-1", "actor-2"],
+      zone: ["A1", "B2"],
+      cluster: [-1, 2, 10],
+    });
   });
 
   it("gives the same query back from its link", async () => {
@@ -85,6 +99,8 @@ describe("filters", () => {
       { zone: ["A1"], cluster: [0] },
       { zone: ["A1", "B2"], cluster: [0, 1] },
       { text: "The harbour, & more" },
+      { actor: ["actor-1"] },
+      { actor: ["actor-1", "actor-2"] },
     ];
     for (const params of queries) {
       const { query } = await run(params);

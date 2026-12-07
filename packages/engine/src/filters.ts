@@ -34,12 +34,13 @@ function substring() {
  * The params that select claims. defineTool adds them to all tools, so
  * that a selection carries over from one tool to another.
  */
-// TODO: actor, from and to
+// TODO: from and to
 export const FILTERS = {
   text: substring().describe(
     "Words to find in the text of claims, case-insensitive. Texts are rephrasings in English: " +
       "this matches their exact words, it is not a semantic search.",
   ),
+  actor: listOf(z.string()).describe("Actor ids. Selects the claims of any of them."),
   zone: listOf(z.string()).describe('Zones of the claim map, such as "A1". Selects the claims in any of them.'),
   cluster: listOf(z.coerce.number<number>().int(), (a, b) => a - b).describe(
     "Cluster numbers. Selects the claims in any of them. -1 is for claims in no cluster.",
@@ -62,9 +63,10 @@ export function checkFilters({ map }: Corpus, { zone }: Filters): string | null 
 /**
  * Selects the claims that match all filters.
  */
-export function selectClaims({ claims, map }: Corpus, { text, zone, cluster }: Filters): Claim[] {
+export function selectClaims({ claims, map }: Corpus, { text, actor, zone, cluster }: Filters): Claim[] {
   return claims.filter((claim) => {
     if (text !== undefined && !claim.text.toLowerCase().includes(text)) return false;
+    if (actor.length > 0 && !actor.includes(claim.actor.id)) return false;
 
     const point = map.points.get(claim.id)!;
     if (zone.length > 0 && !zone.some((name) => point.zones.includes(name))) return false;
