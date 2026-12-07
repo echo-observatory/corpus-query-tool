@@ -3,6 +3,7 @@ import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
 import { writeAgentPrompt } from "../lib/agentPrompt";
 import { CodeSnippet } from "./CodeSnippet";
+import { QueryForm } from "./QueryForm";
 
 // Switching tools keeps the common filters, and resets the params of the tool.
 function switchTool(query: Query | null, tool: string): Query {
@@ -41,7 +42,9 @@ export function ToolPanel({
         ))}
       </nav>
 
-      {/* TODO: edit the query with a form */}
+      {/* The canonical query shows the defaults. An invalid query is shown as
+      given, to be fixed. */}
+      {query && <QueryForm engine={engine} query={canonicalQuery ?? query} />}
 
       {canonicalQuery && (
         <>
