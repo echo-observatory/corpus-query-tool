@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { fieldsOf, readDescriptor } from "./descriptor";
@@ -14,6 +14,8 @@ export interface BuildOptions {
   out: string;
   // The engine bundle, engine.js, built by "npm run build-engine".
   engine: string;
+  // The folder of the GUI files, built by "npm run build-gui".
+  gui: string;
   // Replaces the output folder if it is not empty.
   force?: boolean;
   // The version of the corpus, if the snapshot has none.
@@ -60,9 +62,20 @@ async function copyEngine(engine: string, folder: string): Promise<void> {
   });
 }
 
+// Copies the GUI files into the release: it is then a static website.
+async function copyGui(gui: string, folder: string): Promise<void> {
+  await stat(join(gui, "index.html")).catch((error) => {
+    if (error.code !== "ENOENT") throw error;
+    throw new Error(`There is no GUI build in "${gui}". Build it with "npm run build-gui".`);
+  });
+  await cp(gui, folder, { recursive: true });
+}
+
 // Writes the release files into the given folder.
-// TODO: GUI files
-async function writeRelease({ snapshot: path, engine, corpusVersion }: BuildOptions, folder: string): Promise<void> {
+async function writeRelease(
+  { snapshot: path, engine, gui, corpusVersion }: BuildOptions,
+  folder: string,
+): Promise<void> {
   const snapshot = await openSnapshot(path);
   const descriptor = await readDescriptor(snapshot);
 
@@ -93,6 +106,7 @@ async function writeRelease({ snapshot: path, engine, corpusVersion }: BuildOpti
   await convertTable(snapshot, "data/inferred_claims.csv", join(data, "claims.csv"), claimColumns);
   await writeMap(snapshot, data);
   await copyEngine(engine, folder);
+  await copyGui(gui, folder);
 
   // Last: it lists all the other files.
   await writeManifest(folder, { id: descriptor.name, name: corpus.title, version });

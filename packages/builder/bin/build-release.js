@@ -23,11 +23,20 @@ if (args.positionals.length !== 2) {
   process.exit(1);
 }
 
-// The engine bundle of this repo, built by "npm run build-engine"
+// The engine bundle and the GUI of this repo, built by "npm run build-engine"
+// and "npm run build-gui"
 const engine = join(dirname(require.resolve("@corpus-query-tool/engine/package.json")), "build", "engine.js");
+const gui = join(dirname(require.resolve("@corpus-query-tool/gui/package.json")), "build");
 
 const [snapshot, out] = args.positionals;
-buildRelease({ snapshot, out, engine, force: args.values.force, corpusVersion: args.values["corpus-version"] }).then(
+buildRelease({
+  snapshot,
+  out,
+  engine,
+  gui,
+  force: args.values.force,
+  corpusVersion: args.values["corpus-version"],
+}).then(
   () => console.log(`Release built in ${out}`),
   (error) => {
     console.error(error.message);
