@@ -3,6 +3,8 @@ import type { FormEvent } from "react";
 import type { ReleaseEngine } from "@corpus-query-tool/engine";
 import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
+import { ActorSelect } from "./ActorSelect";
+
 // The params that the form edits as plain text fields.
 const TEXT_FIELDS = ["text", "from", "to", "sort"];
 
@@ -38,6 +40,14 @@ export function QueryForm({ engine, query }: { engine: ReleaseEngine; query: Que
         delete params[name];
       }
     }
+    // react-select sends an empty value when nothing is selected.
+    const actors = data.getAll("actor").filter((id) => id !== "");
+    if (actors.length > 0) {
+      params.actor = actors.map(String);
+    } else {
+      delete params.actor;
+    }
+
     // New filters show their first page.
     delete params.offset;
 
@@ -58,6 +68,13 @@ export function QueryForm({ engine, query }: { engine: ReleaseEngine; query: Que
           className="form-control"
           defaultValue={fieldValue(query, "text")}
         />
+      </div>
+
+      <div className="mb-3">
+        <label htmlFor="filter-actor" className="form-label">
+          Actors
+        </label>
+        <ActorSelect engine={engine} query={query} />
       </div>
 
       {hasDates && (
