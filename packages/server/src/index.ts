@@ -3,6 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import type { Engine, Manifest } from "@corpus-query-tool/engine-api";
 
 import { createMcpServer } from "./mcp";
+import { startWebServer } from "./web";
 
 export { loadRelease } from "./release";
 
@@ -20,10 +21,13 @@ export interface ServerOptions {
 }
 
 /**
- * Runs the MCP server over STDIO, as AI apps start it. Nothing else may
- * write to stdout.
+ * Runs the MCP server over STDIO, as AI apps start it, and the local web server
+ * that shows its results. Nothing else may write to stdout.
  */
-// TODO: local web server (then results can have links), public URL
+// TODO: public URL
 export async function startServer({ release }: ServerOptions): Promise<void> {
-  await createMcpServer(release.engine).connect(new StdioServerTransport());
+  const { guiUrl } = await startWebServer(release);
+  // eslint-disable-next-line no-console
+  console.error(`GUI: ${guiUrl}`);
+  await createMcpServer(release.engine, guiUrl).connect(new StdioServerTransport());
 }

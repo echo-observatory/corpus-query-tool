@@ -35,6 +35,7 @@
   "dependencies": {
     "@corpus-query-tool/engine": "0.0.0",
     "@corpus-query-tool/engine-api": "0.0.0",
-    "@modelcontextprotocol/sdk": "^1.32.2"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "sirv": "^3.0.2"
   }
 }

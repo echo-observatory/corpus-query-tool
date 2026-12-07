@@ -125,4 +125,6 @@ Run `npm run dev` first, then use one of:
 Claude Desktop only runs STDIO servers. To use it, run a release with the
 `mode-a` CLI, from the sources: set the command to `node`, with the absolute
 paths of `packages/server/bin/mode-a.js` and of a release folder (such as
-`.dev/release`) as arguments.
+`.dev/release`) as arguments. `mode-a` also serves the GUI of the release on
+`127.0.0.1`, on a free port, under `/<release hash>/`, and results link to it.
+It writes the URL of the GUI to stderr.
