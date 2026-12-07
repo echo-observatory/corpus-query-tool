@@ -14,6 +14,7 @@ import {
   getZoneColor,
 } from "../lib/mapColors";
 import { MAP_STEPS, STEPS, type Step } from "../lib/steps";
+import { Disc } from "./Disc";
 
 // Where each step is, between precision and abstraction
 const DESCRIPTIONS: Record<Step, string> = {
@@ -121,15 +122,6 @@ function Item({ symbol, label, note }: { symbol: ReactNode; label: string; note?
         {note && <span className="d-block text-muted">{note}</span>}
       </span>
     </li>
-  );
-}
-
-function Disc({ color, borderColor = color, size = 8 }: { color: string; borderColor?: string; size?: number }) {
-  return (
-    <span
-      className="rounded-circle"
-      style={{ background: color, border: `1px solid ${borderColor}`, width: size, height: size }}
-    />
   );
 }
 

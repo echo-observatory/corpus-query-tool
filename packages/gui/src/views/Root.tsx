@@ -75,6 +75,7 @@ export function Root() {
       <section className="w-50 p-3 border-end overflow-auto">
         <ToolPanel
           engine={engine}
+          clusterColors={release.clusterColors}
           query={link && link.query}
           canonicalQuery={link && response?.ok ? response.query : null}
         />

@@ -1,18 +1,14 @@
-import { FILTER_NAMES, type ReleaseEngine } from "@corpus-query-tool/engine";
+import type { ReleaseEngine } from "@corpus-query-tool/engine";
 import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
 import { writeAgentPrompt } from "../lib/agentPrompt";
+import { getFilters } from "../lib/filters";
 import { CodeSnippet } from "./CodeSnippet";
 import { QueryForm } from "./QueryForm";
 
 // Switching tools keeps the common filters, and resets the params of the tool.
 function switchTool(query: Query | null, tool: string): Query {
-  const params: Query["params"] = {};
-  for (const name of FILTER_NAMES) {
-    const value = query?.params[name];
-    if (value !== undefined) params[name] = value;
-  }
-  return { tool, params };
+  return { tool, params: getFilters(query) };
 }
 
 /**
@@ -20,10 +16,12 @@ function switchTool(query: Query | null, tool: string): Query {
  */
 export function ToolPanel({
   engine,
+  clusterColors,
   query,
   canonicalQuery,
 }: {
   engine: ReleaseEngine;
+  clusterColors: Map<number, string>;
   query: Query | null;
   // The query as the engine ran it, or null if it is not valid.
   canonicalQuery: Query | null;
@@ -44,7 +42,7 @@ export function ToolPanel({
 
       {/* The canonical query shows the defaults. An invalid query is shown as
       given, to be fixed. */}
-      {query && <QueryForm engine={engine} query={canonicalQuery ?? query} />}
+      {query && <QueryForm engine={engine} clusterColors={clusterColors} query={canonicalQuery ?? query} />}
 
       {canonicalQuery && (
         <>

@@ -34,6 +34,39 @@ $headings-font-weight: 600;
   --bs-btn-active-bg: #{$gray-300};
 }
 
+// A text field with a clear button, colored as the one of react-select (see
+// ClearableInput.tsx and selectProps.tsx)
+.clearable-input {
+  position: relative;
+
+  .form-control {
+    padding-right: 2.25rem;
+  }
+
+  .clear-button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    color: $gray-300;
+
+    &:hover {
+      color: $gray-500;
+    }
+  }
+
+  &:focus-within .clear-button {
+    color: $gray-600;
+
+    &:hover {
+      color: $gray-900;
+    }
+  }
+}
+
 // The syntax of JSON texts, with the classes of highlight.js. Punctuation keeps the color of the text.
 .hljs-attr {
   color: $primary;

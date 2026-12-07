@@ -2,9 +2,10 @@ import { uniqBy } from "lodash-es";
 import { useMemo } from "react";
 import AsyncSelect from "react-select/async";
 
-import { FILTER_NAMES, type ReleaseEngine } from "@corpus-query-tool/engine";
+import type { ReleaseEngine } from "@corpus-query-tool/engine";
 import type { Query } from "@corpus-query-tool/engine-api";
 
+import { getFilters } from "../lib/filters";
 import { selectProps } from "../lib/selectProps";
 
 interface ActorOption {
@@ -36,12 +37,8 @@ export function ActorSelect({ engine, query }: { engine: ReleaseEngine; query: Q
     label: actorNames.get(id) ?? id,
   }));
 
-  // The common filters of the query, but the actor one: its actors come
-  // first, then all others.
-  const selectionParams: Query["params"] = {};
-  for (const name of FILTER_NAMES) {
-    if (name !== "actor" && query.params[name] !== undefined) selectionParams[name] = query.params[name];
-  }
+  // The actors of the claims that the other filters select come first.
+  const selectionParams = getFilters(query, "actor");
 
   async function loadOptions(input: string): Promise<ActorOption[]> {
     const [selected, all] = await Promise.all([

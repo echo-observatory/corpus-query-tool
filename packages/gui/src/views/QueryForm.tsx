@@ -4,9 +4,13 @@ import type { ReleaseEngine } from "@corpus-query-tool/engine";
 import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
 import { ActorSelect } from "./ActorSelect";
+import { ClearableInput } from "./ClearableInput";
+import { ClusterSelect } from "./ClusterSelect";
 
 // The params that the form edits as plain text fields.
 const TEXT_FIELDS = ["text", "from", "to", "sort"];
+// The params that the form edits with react-select, one field per value
+const LIST_FIELDS = ["actor", "cluster"];
 
 // The value of a param, as a text field shows it.
 function fieldValue(query: Query, name: string): string {
@@ -19,7 +23,15 @@ function fieldValue(query: Query, name: string): string {
  * Edits the query. Submitting it opens the new query, as a new entry of the
  * browser history.
  */
-export function QueryForm({ engine, query }: { engine: ReleaseEngine; query: Query }) {
+export function QueryForm({
+  engine,
+  clusterColors,
+  query,
+}: {
+  engine: ReleaseEngine;
+  clusterColors: Map<number, string>;
+  query: Query;
+}) {
   // Only the params that the tool has in this corpus: a corpus without dates
   // has no date filters, nor sort.
   const definition = engine.describe().find(({ name }) => name === query.tool);
@@ -41,16 +53,26 @@ export function QueryForm({ engine, query }: { engine: ReleaseEngine; query: Que
       }
     }
     // react-select sends an empty value when nothing is selected.
-    const actors = data.getAll("actor").filter((id) => id !== "");
-    if (actors.length > 0) {
-      params.actor = actors.map(String);
-    } else {
-      delete params.actor;
+    for (const name of LIST_FIELDS) {
+      const values = data.getAll(name).filter((value) => value !== "");
+      if (values.length > 0) {
+        params[name] = values.map(String);
+      } else {
+        delete params[name];
+      }
     }
 
     // New filters show their first page.
     delete params.offset;
 
+    window.location.hash = encodeLink({ query: { tool: query.tool, params } });
+  }
+
+  // Opens the query without the params of the form. The others stay, e.g.
+  // the viewport of the map.
+  function reset() {
+    const params: Query["params"] = { ...query.params };
+    for (const name of [...TEXT_FIELDS, ...LIST_FIELDS, "offset"]) delete params[name];
     window.location.hash = encodeLink({ query: { tool: query.tool, params } });
   }
 
@@ -61,13 +83,7 @@ export function QueryForm({ engine, query }: { engine: ReleaseEngine; query: Que
         <label htmlFor="filter-text" className="form-label">
           Text
         </label>
-        <input
-          id="filter-text"
-          name="text"
-          type="search"
-          className="form-control"
-          defaultValue={fieldValue(query, "text")}
-        />
+        <ClearableInput id="filter-text" name="text" defaultValue={fieldValue(query, "text")} />
       </div>
 
       <div className="mb-3">
@@ -75,6 +91,13 @@ export function QueryForm({ engine, query }: { engine: ReleaseEngine; query: Que
           Actors
         </label>
         <ActorSelect engine={engine} query={query} />
+      </div>
+
+      <div className="mb-3">
+        <label htmlFor="filter-cluster" className="form-label">
+          Clusters
+        </label>
+        <ClusterSelect engine={engine} clusterColors={clusterColors} query={query} />
       </div>
 
       {hasDates && (
@@ -118,9 +141,14 @@ export function QueryForm({ engine, query }: { engine: ReleaseEngine; query: Que
         </div>
       )}
 
-      <button type="submit" className="btn btn-primary">
-        Apply
-      </button>
+      <div className="d-flex gap-2">
+        <button type="button" className="btn btn-outline-secondary" onClick={reset}>
+          Reset
+        </button>
+        <button type="submit" className="btn btn-primary">
+          Apply
+        </button>
+      </div>
     </form>
   );
 }
