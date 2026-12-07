@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import type { Query } from "@corpus-query-tool/engine-api";
+import type { Query, ToolDefinition } from "@corpus-query-tool/engine-api";
 
 import type { Claim, Corpus } from "../corpus";
-import { FILTERS, type Filters, checkFilters, selectClaims } from "../filters";
+import { DATE_FILTERS, FILTERS, type Filters, checkFilters, selectClaims } from "../filters";
 
 export type ToolSuccess<Name extends string, Params, Result> = {
   ok: true;
@@ -39,35 +39,45 @@ export function defineTool<Name extends string, Params extends z.ZodRawShape, Re
   // Describes the selected claims.
   execute: (corpus: Corpus, selection: Claim[], params: z.output<z.ZodObject<Params>>) => Result;
 }) {
+  // The canonical params, as the tool gets them
+  type CanonicalParams = Filters & z.output<z.ZodObject<Params>>;
+
   const schema = z.strictObject({ ...FILTERS, ...tool.params });
+  const undatedSchema = schema.omit(DATE_FILTERS);
+
+  function schemaOf(corpus: Corpus) {
+    return corpus.dated ? schema : undatedSchema;
+  }
 
   return {
     name: tool.name,
-    // Read only by the types ToolInput and ToolParams.
+    // Read only by the type ToolInput.
     params: schema,
-    definition: {
-      name: tool.name,
-      description: tool.description,
-      // MCP expects the params as agents send them:
-      // `io: "input"` describes the schema before defaults and transforms
-      inputSchema: z.toJSONSchema(schema, { io: "input" }),
+    define(corpus: Corpus): ToolDefinition {
+      return {
+        name: tool.name,
+        description: tool.description,
+        // MCP expects the params as agents send them:
+        // `io: "input"` describes the schema before defaults and transforms
+        inputSchema: z.toJSONSchema(schemaOf(corpus), { io: "input" }),
+      };
     },
-    run(corpus: Corpus, params: Query["params"]): ToolSuccess<Name, z.output<typeof schema>, Result> | ToolError {
-      const parsed = schema.safeParse(params);
+    run(corpus: Corpus, params: Query["params"]): ToolSuccess<Name, CanonicalParams, Result> | ToolError {
+      const parsed = schemaOf(corpus).safeParse(params);
       if (!parsed.success) {
         return { ok: false, query: { tool: tool.name, params }, error: formatError(parsed.error) };
       }
 
       // Sound: the schema is made of both, but TypeScript cannot follow it
       // through the generic Params.
-      const data = parsed.data as Filters & z.output<z.ZodObject<Params>>;
+      const data = parsed.data as CanonicalParams;
 
       const error = checkFilters(corpus, data);
       if (error) return { ok: false, query: { tool: tool.name, params }, error };
 
       // Zod keeps a key that was given, even when its value becomes undefined,
       // such as an empty text filter. The canonical query leaves it out.
-      const canonicalParams = { ...parsed.data };
+      const canonicalParams = { ...data };
       for (const [name, value] of Object.entries(canonicalParams)) {
         if (value === undefined) delete canonicalParams[name as keyof typeof canonicalParams];
       }

@@ -44,6 +44,8 @@ export interface ClaimMap {
 export interface Corpus {
   claims: Claim[];
   map: ClaimMap;
+  // Whether any claim has dates. A corpus without dates has no date params.
+  dated: boolean;
 }
 
 async function readRows(host: EngineHost, path: string): Promise<Record<string, string>[]> {
@@ -97,5 +99,7 @@ export async function loadCorpus(host: EngineHost): Promise<Corpus> {
     if (!map.points.has(id)) throw new Error(`Claim "${id}" is not on the map.`);
   }
 
-  return { claims, map };
+  const dated = claims.some((claim) => claim.from !== null);
+
+  return { claims, map, dated };
 }

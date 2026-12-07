@@ -59,7 +59,7 @@ export async function createEngine(host: EngineHost): Promise<ReleaseEngine> {
   return {
     claims: new Map(corpus.claims.map((claim) => [claim.id, claim])),
     map: corpus.map,
-    describe: () => Object.values(TOOLS).map((tool) => tool.definition),
+    describe: () => Object.values(TOOLS).map((tool) => tool.define(corpus)),
     run,
     runAny,
   };

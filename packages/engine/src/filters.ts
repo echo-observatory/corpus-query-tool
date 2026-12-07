@@ -34,7 +34,6 @@ function substring() {
  * The params that select claims. defineTool adds them to all tools, so
  * that a selection carries over from one tool to another.
  */
-// TODO: from and to
 export const FILTERS = {
   text: substring().describe(
     "Words to find in the text of claims, case-insensitive. Texts are rephrasings in English: " +
@@ -45,11 +44,22 @@ export const FILTERS = {
   cluster: listOf(z.coerce.number<number>().int(), (a, b) => a - b).describe(
     "Cluster numbers. Selects the claims in any of them. -1 is for claims in no cluster.",
   ),
+  from: z.iso
+    .date()
+    .optional()
+    .describe("Date, as YYYY-MM-DD. Selects the claims made on that day or later. Claims without dates never match."),
+  to: z.iso
+    .date()
+    .optional()
+    .describe("Date, as YYYY-MM-DD. Selects the claims made on that day or earlier. Claims without dates never match."),
 };
+
+// The filters that a corpus without dates does not have.
+export const DATE_FILTERS = { from: true, to: true } as const;
 
 export const FILTER_NAMES = Object.keys(FILTERS);
 
-export type Filters = { [Name in keyof typeof FILTERS]: z.output<(typeof FILTERS)[Name]> };
+export type Filters = z.output<z.ZodObject<typeof FILTERS>>;
 
 /**
  * Checks what depends on the corpus. Returns an error message, or null.
@@ -63,8 +73,13 @@ export function checkFilters({ map }: Corpus, { zone }: Filters): string | null 
 /**
  * Selects the claims that match all filters.
  */
-export function selectClaims({ claims, map }: Corpus, { text, actor, zone, cluster }: Filters): Claim[] {
+export function selectClaims({ claims, map }: Corpus, { text, actor, zone, cluster, from, to }: Filters): Claim[] {
   return claims.filter((claim) => {
+    // A claim matches if its date range overlaps [from, to]. Dates as
+    // YYYY-MM-DD compare as plain strings.
+    if (from !== undefined && (claim.to === null || claim.to < from)) return false;
+    if (to !== undefined && (claim.from === null || claim.from > to)) return false;
+
     if (text !== undefined && !claim.text.toLowerCase().includes(text)) return false;
     if (actor.length > 0 && !actor.includes(claim.actor.id)) return false;
 

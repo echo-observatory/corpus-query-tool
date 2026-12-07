@@ -120,3 +120,75 @@ describe("filters", () => {
     expect(!response.ok && response.error).toContain('"cluster');
   });
 });
+
+// claim-1 spans from 2020-01-01 to 2020-01-10, claim-2 has no dates, claim-3 is
+// on 2020-02-01.
+const DATED_FILES = {
+  ...FILES,
+  "data/claims.csv":
+    "id,actor,text,from,to\n" +
+    "claim-1,actor-1,First.,2020-01-01,2020-01-10\n" +
+    "claim-2,actor-1,Second.,,\n" +
+    "claim-3,actor-1,Third.,2020-02-01,2020-02-01\n",
+};
+
+async function runDated(params: Query["params"]) {
+  const engine = await createEngine(hostOf(DATED_FILES));
+  return engine.runAny({ tool: "search_claims", params });
+}
+
+async function selectDated(params: Query["params"]): Promise<string[]> {
+  const response = await runDated(params);
+  if (!isResultOf(response, "search_claims")) throw new Error("Expected a search_claims result.");
+  return response.result.claims.map((claim) => claim.id);
+}
+
+describe("date filters", () => {
+  it("selects the claims whose dates overlap the period, bounds included", async () => {
+    expect(await selectDated({ from: "2020-01-10" })).toEqual(["claim-1", "claim-3"]);
+    expect(await selectDated({ from: "2020-01-11" })).toEqual(["claim-3"]);
+    expect(await selectDated({ to: "2020-01-01" })).toEqual(["claim-1"]);
+    expect(await selectDated({ to: "2019-12-31" })).toEqual([]);
+    expect(await selectDated({ from: "2020-01-05", to: "2020-01-06" })).toEqual(["claim-1"]);
+  });
+
+  it("never selects claims without dates", async () => {
+    expect(await selectDated({ from: "1900-01-01" })).toEqual(["claim-1", "claim-3"]);
+    expect(await selectDated({ to: "2100-01-01" })).toEqual(["claim-1", "claim-3"]);
+  });
+
+  it("leaves dates that are not given out of the query", async () => {
+    const { query } = await runDated({ from: "2020-01-01" });
+    expect(query.params).toHaveProperty("from", "2020-01-01");
+    expect(query.params).not.toHaveProperty("to");
+  });
+
+  it("gives the same query back from its link", async () => {
+    const { query } = await runDated({ from: "2020-01-01", to: "2020-01-31" });
+    const link = decodeLink(encodeLink({ query }));
+    expect((await runDated(link!.query.params)).query).toEqual(query);
+  });
+
+  it("refuses dates that are not YYYY-MM-DD, or do not exist", async () => {
+    for (const date of ["2020-1-1", "01/01/2020", "2020-02-30", ""]) {
+      const response = await runDated({ from: date });
+      expect(!response.ok && response.error).toContain('"from"');
+    }
+  });
+
+  it("does not exist in a corpus without dates", async () => {
+    const response = await run({ from: "2020-01-01" });
+    expect(!response.ok && response.error).toContain('"from"');
+
+    const undated = await createEngine(hostOf(FILES));
+    const dated = await createEngine(hostOf(DATED_FILES));
+    for (const { inputSchema } of undated.describe()) {
+      expect(inputSchema.properties).not.toHaveProperty("from");
+      expect(inputSchema.properties).not.toHaveProperty("to");
+    }
+    for (const { inputSchema } of dated.describe()) {
+      expect(inputSchema.properties).toHaveProperty("from");
+      expect(inputSchema.properties).toHaveProperty("to");
+    }
+  });
+});

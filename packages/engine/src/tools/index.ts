@@ -28,7 +28,7 @@ export type ToolName = keyof Tools;
 export type ToolInput<N extends ToolName> = z.input<Tools[N]["params"]>;
 
 // The canonical params of the tool N, with defaults applied.
-export type ToolParams<N extends ToolName> = z.output<Tools[N]["params"]>;
+export type ToolParams<N extends ToolName> = Extract<ReturnType<Tools[N]["run"]>, { ok: true }>["query"]["params"];
 
 // What the tool N returns for a valid query.
 export type ToolResult<N extends ToolName> = Extract<ReturnType<Tools[N]["run"]>, { ok: true }>["result"];
