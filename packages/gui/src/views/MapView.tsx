@@ -121,9 +121,16 @@ function buildGraph({ points }: ClaimMap, claims: Map<string, Claim>): Graph {
   return graph;
 }
 
-// Selected claims have the color of their cluster, and are drawn on top.
-function showSelection(graph: Graph, { points }: ClaimMap, colors: Map<number, string>, selection: string[]) {
-  const selected = new Set(selection);
+// Selected claims have the color of their cluster, and are drawn on top. When
+// a value of a filter is highlighted, only its claims are, selected or not.
+function showSelection(
+  graph: Graph,
+  { points }: ClaimMap,
+  colors: Map<number, string>,
+  selection: string[],
+  highlighted: Set<string> | null,
+) {
+  const selected = highlighted ?? new Set(selection);
   graph.updateEachNodeAttributes(
     (id, attributes) => {
       const point = points.get(id);
@@ -152,11 +159,14 @@ export function MapView({
   release: { engine, zoneShapes, clusterColors },
   response: { query, result, selection },
   step,
+  highlighted,
   onViewportChange,
 }: {
   release: Release;
   response: MapResponse;
   step: MapStep;
+  // The claims of a highlighted value of a filter
+  highlighted: Set<string> | null;
   onViewportChange: (viewport: string) => void;
 }) {
   const { map, claims } = engine;
@@ -167,7 +177,10 @@ export function MapView({
   const { zones, links } = useMemo(() => readZones(result.graph), [result.graph]);
 
   // A layout effect runs before sigma is created: its first frame is right.
-  useLayoutEffect(() => showSelection(graph, map, clusterColors, selection), [graph, map, clusterColors, selection]);
+  useLayoutEffect(
+    () => showSelection(graph, map, clusterColors, selection, highlighted),
+    [graph, map, clusterColors, selection, highlighted],
+  );
 
   return (
     <SigmaContainer graph={graph} options={OPTIONS}>

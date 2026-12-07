@@ -4,6 +4,7 @@ import type { ToolName, ToolResponse } from "@corpus-query-tool/engine";
 import { type Query, decodeLink, encodeLink } from "@corpus-query-tool/engine-api";
 
 import { type Release, loadRelease } from "../lib/engine";
+import type { Highlight } from "../lib/highlight";
 import { loadLabelFont } from "../lib/labels";
 import { useHash } from "../lib/useHash";
 import { ToolPanel } from "./ToolPanel";
@@ -14,6 +15,7 @@ export function Root() {
   const [release, setRelease] = useState<Release | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [response, setResponse] = useState<ToolResponse<ToolName> | null>(null);
+  const [highlight, setHighlight] = useState<Highlight | null>(null);
 
   useEffect(() => {
     // In dev, StrictMode runs effects twice: only one engine must be used, since
@@ -76,13 +78,14 @@ export function Root() {
         <ToolPanel
           engine={engine}
           clusterColors={release.clusterColors}
+          onHighlight={setHighlight}
           query={link && link.query}
           canonicalQuery={link && response?.ok ? response.query : null}
         />
       </section>
       <section className="w-50 d-flex flex-column bg-white">
         {link && response ? (
-          <ViewPanel release={release} response={response} onQueryChange={changeQuery} />
+          <ViewPanel release={release} response={response} highlight={highlight} onQueryChange={changeQuery} />
         ) : (
           <p className="p-3">Choose a tool to see its result here.</p>
         )}

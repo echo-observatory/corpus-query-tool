@@ -6,6 +6,7 @@ import type { ReleaseEngine } from "@corpus-query-tool/engine";
 import type { Query } from "@corpus-query-tool/engine-api";
 
 import { getFilters } from "../lib/filters";
+import { type OnHighlight, hoverProps } from "../lib/highlight";
 import { selectProps } from "../lib/selectProps";
 
 interface ActorOption {
@@ -24,7 +25,15 @@ async function findActors(engine: ReleaseEngine, params: Query["params"], name: 
  * Picks actors by name, for the actor filter. Its values are actor ids, sent
  * with the form as one "actor" field each.
  */
-export function ActorSelect({ engine, query }: { engine: ReleaseEngine; query: Query }) {
+export function ActorSelect({
+  engine,
+  onHighlight,
+  query,
+}: {
+  engine: ReleaseEngine;
+  onHighlight: OnHighlight;
+  query: Query;
+}) {
   const actorNames = useMemo(() => {
     const names = new Map<string, string>();
     for (const { actor } of engine.claims.values()) names.set(actor.id, actor.name);
@@ -59,6 +68,10 @@ export function ActorSelect({ engine, query }: { engine: ReleaseEngine; query: Q
       loadOptions={loadOptions}
       defaultValue={defaultValue}
       placeholder="Any actor"
+      // Selected actors show their claims while the mouse is over them.
+      formatOptionLabel={({ value, label }, { context }) =>
+        context === "value" ? <span {...hoverProps(onHighlight, { filter: "actor", value })}>{label}</span> : label
+      }
     />
   );
 }

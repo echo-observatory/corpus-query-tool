@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import type { ReleaseEngine } from "@corpus-query-tool/engine";
 import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
+import type { OnHighlight } from "../lib/highlight";
 import { ActorSelect } from "./ActorSelect";
 import { ClearableInput } from "./ClearableInput";
 import { ClusterSelect } from "./ClusterSelect";
@@ -26,10 +27,12 @@ function fieldValue(query: Query, name: string): string {
 export function QueryForm({
   engine,
   clusterColors,
+  onHighlight,
   query,
 }: {
   engine: ReleaseEngine;
   clusterColors: Map<number, string>;
+  onHighlight: OnHighlight;
   query: Query;
 }) {
   // Only the params that the tool has in this corpus: a corpus without dates
@@ -90,14 +93,14 @@ export function QueryForm({
         <label htmlFor="filter-actor" className="form-label">
           Actors
         </label>
-        <ActorSelect engine={engine} query={query} />
+        <ActorSelect engine={engine} onHighlight={onHighlight} query={query} />
       </div>
 
       <div className="mb-3">
         <label htmlFor="filter-cluster" className="form-label">
           Clusters
         </label>
-        <ClusterSelect engine={engine} clusterColors={clusterColors} query={query} />
+        <ClusterSelect engine={engine} clusterColors={clusterColors} onHighlight={onHighlight} query={query} />
       </div>
 
       {hasDates && (

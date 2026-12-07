@@ -4,6 +4,7 @@ import { type ToolName, type ToolResponse, isResultOf } from "@corpus-query-tool
 import type { Query } from "@corpus-query-tool/engine-api";
 
 import type { Release } from "../lib/engine";
+import { type Highlight, useHighlightedClaims } from "../lib/highlight";
 import { DEFAULT_STEPS, MAP_STEPS, type MapStep, STEPS, type Step } from "../lib/steps";
 import { ClaimList } from "./ClaimList";
 import { MapLegend } from "./MapLegend";
@@ -20,7 +21,13 @@ interface ViewProps {
 /**
  * The output: the result of the query, for humans or as agents get it.
  */
-export function ViewPanel({ release, response, onQueryChange }: ViewProps) {
+export function ViewPanel({
+  release,
+  response,
+  highlight,
+  onQueryChange,
+}: ViewProps & { highlight: Highlight | null }) {
+  const highlighted = useHighlightedClaims(release.engine, highlight);
   const [chosenStep, setStep] = useState<Step>("claims");
 
   const steps = response.query.tool === "map_claims" ? MAP_STEPS : DEFAULT_STEPS;
@@ -49,7 +56,13 @@ export function ViewPanel({ release, response, onQueryChange }: ViewProps) {
           {step === "verbatim" ? (
             <VerbatimView response={response} />
           ) : (
-            <ResultView release={release} response={response} step={step} onQueryChange={onQueryChange} />
+            <ResultView
+              release={release}
+              response={response}
+              step={step}
+              highlighted={highlighted}
+              onQueryChange={onQueryChange}
+            />
           )}
         </div>
         {isResultOf(response, "map_claims") && (
@@ -60,7 +73,13 @@ export function ViewPanel({ release, response, onQueryChange }: ViewProps) {
   );
 }
 
-function ResultView({ release, response, step, onQueryChange }: ViewProps & { step: MapStep }) {
+function ResultView({
+  release,
+  response,
+  step,
+  highlighted,
+  onQueryChange,
+}: ViewProps & { step: MapStep; highlighted: Set<string> | null }) {
   if (!response.ok) return <div className="alert alert-danger m-3">{response.error}</div>;
 
   if (isResultOf(response, "map_claims")) {
@@ -70,13 +89,14 @@ function ResultView({ release, response, step, onQueryChange }: ViewProps & { st
         release={release}
         response={response}
         step={step}
+        highlighted={highlighted}
         onViewportChange={(viewport) => onQueryChange({ tool, params: { ...params, viewport } })}
       />
     );
   }
 
   if (isResultOf(response, "search_claims")) {
-    return <ClaimList params={response.query.params} result={response.result} />;
+    return <ClaimList params={response.query.params} result={response.result} highlighted={highlighted} />;
   }
 
   // TODO: show the results of other tools

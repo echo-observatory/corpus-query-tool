@@ -5,6 +5,7 @@ import type { ReleaseEngine } from "@corpus-query-tool/engine";
 import type { Query } from "@corpus-query-tool/engine-api";
 
 import { getFilters } from "../lib/filters";
+import { type OnHighlight, hoverProps } from "../lib/highlight";
 import { selectProps } from "../lib/selectProps";
 import { Disc } from "./Disc";
 
@@ -44,10 +45,12 @@ function OptionLabel({ label, color }: ClusterOption) {
 export function ClusterSelect({
   engine,
   clusterColors,
+  onHighlight,
   query,
 }: {
   engine: ReleaseEngine;
   clusterColors: Map<number, string>;
+  onHighlight: OnHighlight;
   query: Query;
 }) {
   const clusters = query.params.cluster;
@@ -98,13 +101,28 @@ export function ClusterSelect({
         options={options.all}
         value={value}
         onChange={setValue}
-        formatOptionLabel={OptionLabel}
+        // Selected clusters show their claims while the mouse is over them.
+        formatOptionLabel={(option, { context }) =>
+          context === "value" ? (
+            <span {...hoverProps(onHighlight, { filter: "cluster", value: option.value })}>
+              <OptionLabel {...option} />
+            </span>
+          ) : (
+            <OptionLabel {...option} />
+          )
+        }
         placeholder="Any cluster"
       />
       {options.top.length > 0 && (
         <div className="d-flex flex-wrap gap-1 mt-1">
           {options.top.map((cluster) => (
-            <button key={cluster} type="button" className="btn btn-sm btn-ghost" onClick={() => add(cluster)}>
+            <button
+              key={cluster}
+              type="button"
+              className="btn btn-sm btn-ghost"
+              onClick={() => add(cluster)}
+              {...hoverProps(onHighlight, { filter: "cluster", value: String(cluster) })}
+            >
               <OptionLabel {...toOption(cluster, clusterColors)} />
             </button>
           ))}

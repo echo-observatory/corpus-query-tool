@@ -3,6 +3,7 @@ import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
 import { writeAgentPrompt } from "../lib/agentPrompt";
 import { getFilters } from "../lib/filters";
+import type { OnHighlight } from "../lib/highlight";
 import { CodeSnippet } from "./CodeSnippet";
 import { QueryForm } from "./QueryForm";
 
@@ -17,11 +18,13 @@ function switchTool(query: Query | null, tool: string): Query {
 export function ToolPanel({
   engine,
   clusterColors,
+  onHighlight,
   query,
   canonicalQuery,
 }: {
   engine: ReleaseEngine;
   clusterColors: Map<number, string>;
+  onHighlight: OnHighlight;
   query: Query | null;
   // The query as the engine ran it, or null if it is not valid.
   canonicalQuery: Query | null;
@@ -42,7 +45,14 @@ export function ToolPanel({
 
       {/* The canonical query shows the defaults. An invalid query is shown as
       given, to be fixed. */}
-      {query && <QueryForm engine={engine} clusterColors={clusterColors} query={canonicalQuery ?? query} />}
+      {query && (
+        <QueryForm
+          engine={engine}
+          clusterColors={clusterColors}
+          onHighlight={onHighlight}
+          query={canonicalQuery ?? query}
+        />
+      )}
 
       {canonicalQuery && (
         <>
