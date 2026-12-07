@@ -56,12 +56,13 @@ inferred actors and the claim map.
 
 ```sh
 npm install           # also runs "preconstruct dev", to link packages to their
-                      # sources, and builds the example corpus
+                      # sources, and builds engine.js and the example corpus
 npm run dev           # runs the MCP server and the GUI in dev mode (see below)
+npm run build-engine  # builds engine.js, the engine that releases ship
 npm run build-example # builds the example corpus again, into .dev/release
 npm run inspect       # opens MCP Inspector on the dev MCP server
 npm start             # runs the GUI in dev mode
-npm run build         # builds libraries and the GUI
+npm run build         # builds libraries, engine.js and the GUI
 npm test              # runs tests
 npm run lint          # lints the code
 ```
@@ -75,8 +76,9 @@ npm run build-release -- <snapshot> <release folder>
 It refuses a release folder that is not empty. Add `--force` to replace it.
 The corpus version comes from the `version` of `datapackage.json`. If the
 snapshot has none, give one with `--corpus-version <version>`.
-For now, it only writes the release data (`data/`) and its manifest
-(`manifest.json`).
+It ships the engine built by `npm run build-engine` (`engine.js`). For
+now, the release has no GUI: only `engine.js`, the data (`data/`) and the
+manifest (`manifest.json`).
 
 ## Development
 

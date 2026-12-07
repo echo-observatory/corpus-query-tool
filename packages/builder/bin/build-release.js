@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Builds a release folder from a corpus snapshot.
+const { dirname, join } = require("node:path");
 const { parseArgs } = require("node:util");
 const { buildRelease } = require("@corpus-query-tool/builder");
 
@@ -22,8 +23,11 @@ if (args.positionals.length !== 2) {
   process.exit(1);
 }
 
+// The engine bundle of this repo, built by "npm run build-engine"
+const engine = join(dirname(require.resolve("@corpus-query-tool/engine/package.json")), "build", "engine.js");
+
 const [snapshot, out] = args.positionals;
-buildRelease({ snapshot, out, force: args.values.force, corpusVersion: args.values["corpus-version"] }).then(
+buildRelease({ snapshot, out, engine, force: args.values.force, corpusVersion: args.values["corpus-version"] }).then(
   () => console.log(`Release built in ${out}`),
   (error) => {
     console.error(error.message);

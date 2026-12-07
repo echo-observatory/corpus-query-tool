@@ -62,6 +62,11 @@ async function snapshotZip(files: Record<string, string>): Promise<string> {
   return path;
 }
 
+// The release only copies the engine bundle: any file does.
+const ENGINE_JS = "export const createEngine = null;\n";
+const ENGINE = join(await mkdtemp(join(tmpdir(), "engine-")), "engine.js");
+await writeFile(ENGINE, ENGINE_JS);
+
 async function readRelease(out: string): Promise<Record<string, string>> {
   const release: Record<string, string> = {};
   for (const file of ["corpus.json", "actors.csv", "claims.csv", "map.csv", "zones.gdf", "zone_shapes.json"]) {
@@ -127,28 +132,34 @@ const EXPECTED = {
   "zone_shapes.json": JSON.stringify(ZONE_SHAPES) + "\n",
 };
 
+function prefixKeys(texts: Record<string, string>, prefix: string): Record<string, string> {
+  return Object.fromEntries(Object.entries(texts).map(([key, text]) => [prefix + key, text]));
+}
+
 describe("buildRelease", () => {
   it("builds the release data from a snapshot folder", async () => {
     const out = await mkdtemp(join(tmpdir(), "release-"));
-    await buildRelease({ snapshot: await snapshotFolder(snapshotFiles()), out });
+    await buildRelease({ snapshot: await snapshotFolder(snapshotFiles()), out, engine: ENGINE });
     expect(await readRelease(out)).toEqual(EXPECTED);
   });
 
   it("builds the release data from a snapshot zip", async () => {
     const out = await mkdtemp(join(tmpdir(), "release-"));
-    await buildRelease({ snapshot: await snapshotZip(snapshotFiles()), out });
+    await buildRelease({ snapshot: await snapshotZip(snapshotFiles()), out, engine: ENGINE });
     expect(await readRelease(out)).toEqual(EXPECTED);
   });
 
   it("refuses an unsupported snapshot major version", async () => {
     const out = await mkdtemp(join(tmpdir(), "release-"));
     const snapshot = await snapshotFolder(snapshotFiles("2.0.0"));
-    await expect(buildRelease({ snapshot, out })).rejects.toThrow('Unsupported snapshot spec_version "2.0.0"');
+    await expect(buildRelease({ snapshot, out, engine: ENGINE })).rejects.toThrow(
+      'Unsupported snapshot spec_version "2.0.0"',
+    );
   });
 
   it("creates a missing release folder", async () => {
     const out = join(await mkdtemp(join(tmpdir(), "release-")), "new");
-    await buildRelease({ snapshot: await snapshotFolder(snapshotFiles()), out });
+    await buildRelease({ snapshot: await snapshotFolder(snapshotFiles()), out, engine: ENGINE });
     expect(await readRelease(out)).toEqual(EXPECTED);
   });
 
@@ -156,25 +167,39 @@ describe("buildRelease", () => {
     const out = await mkdtemp(join(tmpdir(), "release-"));
     await writeFile(join(out, "old.txt"), "old");
     const snapshot = await snapshotFolder(snapshotFiles());
-    await expect(buildRelease({ snapshot, out })).rejects.toThrow("is not empty");
+    await expect(buildRelease({ snapshot, out, engine: ENGINE })).rejects.toThrow("is not empty");
     expect(await readdir(out)).toEqual(["old.txt"]);
   });
 
   it("replaces a release folder that is not empty, with force", async () => {
     const out = await mkdtemp(join(tmpdir(), "release-"));
     await writeFile(join(out, "old.txt"), "old");
-    await buildRelease({ snapshot: await snapshotFolder(snapshotFiles()), out, force: true });
-    expect((await readdir(out)).sort()).toEqual(["data", "manifest.json"]);
+    await buildRelease({ snapshot: await snapshotFolder(snapshotFiles()), out, engine: ENGINE, force: true });
+    expect((await readdir(out)).sort()).toEqual(["data", "engine.js", "manifest.json"]);
     expect(await readRelease(out)).toEqual(EXPECTED);
+  });
+
+  it("copies the engine bundle", async () => {
+    const out = await mkdtemp(join(tmpdir(), "release-"));
+    await buildRelease({ snapshot: await snapshotFolder(snapshotFiles()), out, engine: ENGINE });
+    expect(await readFile(join(out, "engine.js"), "utf8")).toBe(ENGINE_JS);
+  });
+
+  it("says how to build a missing engine bundle", async () => {
+    const out = await mkdtemp(join(tmpdir(), "release-"));
+    const snapshot = await snapshotFolder(snapshotFiles());
+    const engine = join(tmpdir(), "missing-engine.js");
+    await expect(buildRelease({ snapshot, out, engine })).rejects.toThrow("npm run build-engine");
   });
 
   it("writes the manifest of all files", async () => {
     const out = await mkdtemp(join(tmpdir(), "release-"));
-    await buildRelease({ snapshot: await snapshotFolder(snapshotFiles()), out });
+    await buildRelease({ snapshot: await snapshotFolder(snapshotFiles()), out, engine: ENGINE });
     const manifest = JSON.parse(await readFile(join(out, "manifest.json"), "utf8"));
 
-    const files = Object.entries(EXPECTED)
-      .map(([file, text]) => ({ path: `data/${file}`, checksum: createHash("sha256").update(text).digest("hex") }))
+    const texts = { ...prefixKeys(EXPECTED, "data/"), "engine.js": ENGINE_JS };
+    const files = Object.entries(texts)
+      .map(([path, text]) => ({ path, checksum: createHash("sha256").update(text).digest("hex") }))
       .sort((a, b) => (a.path < b.path ? -1 : 1));
     expect(manifest).toEqual({
       engine_api_version: "0.0.0",
@@ -187,7 +212,7 @@ describe("buildRelease", () => {
   it("takes the corpus version from the options when the snapshot has none", async () => {
     const out = await mkdtemp(join(tmpdir(), "release-"));
     const snapshot = await snapshotFolder(snapshotFiles("1.0.0", null));
-    await buildRelease({ snapshot, out, force: true, corpusVersion: "7" });
+    await buildRelease({ snapshot, out, engine: ENGINE, force: true, corpusVersion: "7" });
     const manifest = JSON.parse(await readFile(join(out, "manifest.json"), "utf8"));
     expect(manifest.corpus.version).toBe("7");
   });
@@ -195,7 +220,7 @@ describe("buildRelease", () => {
   it("refuses a snapshot without a version, when the options have none", async () => {
     const out = await mkdtemp(join(tmpdir(), "release-"));
     const snapshot = await snapshotFolder(snapshotFiles("1.0.0", null));
-    await expect(buildRelease({ snapshot, out })).rejects.toThrow("--corpus-version");
+    await expect(buildRelease({ snapshot, out, engine: ENGINE })).rejects.toThrow("--corpus-version");
   });
 
   it("leaves the old release as it was when a build fails", async () => {
@@ -204,7 +229,7 @@ describe("buildRelease", () => {
     await mkdir(out);
     await writeFile(join(out, "old.txt"), "old");
     const snapshot = await snapshotFolder(snapshotFiles("2.0.0"));
-    await expect(buildRelease({ snapshot, out, force: true })).rejects.toThrow("Unsupported");
+    await expect(buildRelease({ snapshot, out, engine: ENGINE, force: true })).rejects.toThrow("Unsupported");
     expect(await readdir(parent)).toEqual(["release"]);
     expect(await readdir(out)).toEqual(["old.txt"]);
   });

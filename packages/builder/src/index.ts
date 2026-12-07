@@ -1,4 +1,4 @@
-import { mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { fieldsOf, readDescriptor } from "./descriptor";
@@ -12,6 +12,8 @@ export interface BuildOptions {
   snapshot: string;
   // Output folder for the release.
   out: string;
+  // The engine bundle, engine.js, built by "npm run build-engine".
+  engine: string;
   // Replaces the output folder if it is not empty.
   force?: boolean;
   // The version of the corpus, if the snapshot has none.
@@ -50,9 +52,17 @@ async function checkOutput(out: string, force: boolean): Promise<void> {
   }
 }
 
+// Copies the engine bundle into the release.
+async function copyEngine(engine: string, folder: string): Promise<void> {
+  await copyFile(engine, join(folder, "engine.js")).catch((error) => {
+    if (error.code !== "ENOENT") throw error;
+    throw new Error(`There is no engine bundle at "${engine}". Build it with "npm run build-engine".`);
+  });
+}
+
 // Writes the release files into the given folder.
-// TODO: engine.js and GUI files
-async function writeRelease(path: string, folder: string, corpusVersion?: string): Promise<void> {
+// TODO: GUI files
+async function writeRelease({ snapshot: path, engine, corpusVersion }: BuildOptions, folder: string): Promise<void> {
   const snapshot = await openSnapshot(path);
   const descriptor = await readDescriptor(snapshot);
 
@@ -82,6 +92,7 @@ async function writeRelease(path: string, folder: string, corpusVersion?: string
   await convertTable(snapshot, "data/inferred_actors.csv", join(data, "actors.csv"), actorColumns);
   await convertTable(snapshot, "data/inferred_claims.csv", join(data, "claims.csv"), claimColumns);
   await writeMap(snapshot, data);
+  await copyEngine(engine, folder);
 
   // Last: it lists all the other files.
   await writeManifest(folder, { id: descriptor.name, name: corpus.title, version });
@@ -92,7 +103,8 @@ async function writeRelease(path: string, folder: string, corpusVersion?: string
  * renames it: a failed build leaves the old release as it was, and programs
  * watching the output folder never see a partial release.
  */
-export async function buildRelease({ snapshot: path, out, force = false, corpusVersion }: BuildOptions): Promise<void> {
+export async function buildRelease(options: BuildOptions): Promise<void> {
+  const { out, force = false } = options;
   await checkOutput(out, force);
 
   // Not mkdtemp: it gives the folder mode 700, which the release would keep.
@@ -100,7 +112,7 @@ export async function buildRelease({ snapshot: path, out, force = false, corpusV
   await rm(temp, { recursive: true, force: true });
   await mkdir(temp, { recursive: true });
   try {
-    await writeRelease(path, temp, corpusVersion);
+    await writeRelease(options, temp);
   } catch (error) {
     await rm(temp, { recursive: true });
     throw error;

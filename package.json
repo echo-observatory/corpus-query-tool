@@ -9,7 +9,8 @@
   "scripts": {
     "clean": "npm exec --workspaces -- npx rimraf node_modules && npx rimraf node_modules",
     "start": "preconstruct dev && npm run start --workspace=@corpus-query-tool/gui",
-    "build": "preconstruct build && npm run build --workspace=@corpus-query-tool/gui",
+    "build": "preconstruct build && npm run build-engine && npm run build --workspace=@corpus-query-tool/gui",
+    "build-engine": "npm run build --workspace=@corpus-query-tool/engine",
     "build-release": "node packages/builder/bin/build-release.js",
     "build-example": "npm run build-release -- --force --corpus-version 1 examples/wikinews-tech-500 .dev/release",
     "dev": "concurrently --kill-others-on-fail --names server,gui \"npm:dev:server -- --gui-url http://localhost:5173/\" \"npm:dev:gui\"",
@@ -19,7 +20,7 @@
     "test": "vitest run && npm run test --workspaces --if-present",
     "lint": "eslint .",
     "prettify": "prettier --write .",
-    "postinstall": "preconstruct dev && npm run build-example"
+    "postinstall": "preconstruct dev && npm run build-engine && npm run build-example"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
