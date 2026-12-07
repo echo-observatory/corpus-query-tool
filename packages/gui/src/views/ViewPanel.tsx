@@ -6,6 +6,7 @@ import type { Query } from "@corpus-query-tool/engine-api";
 import type { Release } from "../lib/engine";
 import { type Highlight, useHighlightedClaims } from "../lib/highlight";
 import { DEFAULT_STEPS, MAP_STEPS, type MapStep, STEPS, type Step } from "../lib/steps";
+import { ActorList } from "./ActorList";
 import { ClaimList } from "./ClaimList";
 import { MapLegend } from "./MapLegend";
 import { MapView } from "./MapView";
@@ -97,6 +98,10 @@ function ResultView({
 
   if (isResultOf(response, "search_claims")) {
     return <ClaimList params={response.query.params} result={response.result} highlighted={highlighted} />;
+  }
+
+  if (isResultOf(response, "search_actors")) {
+    return <ActorList params={response.query.params} result={response.result} />;
   }
 
   // TODO: show the results of other tools
