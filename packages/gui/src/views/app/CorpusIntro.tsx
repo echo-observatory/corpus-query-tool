@@ -7,10 +7,9 @@ import { PAGE_URL } from "../../lib/app/page";
 import { CodeSnippet } from "../widgets/CodeSnippet";
 import { ModalLink } from "../widgets/ModalLink";
 
-// The configuration of an MCP server, as Claude Desktop and LM Studio take it,
-// named after the corpus
-function writeMcpConfig(id: string, command: string, args: string[]): string {
-  return JSON.stringify({ mcpServers: { [id]: { command, args } } }, null, 2);
+// The configuration of an MCP server, as Claude Desktop and LM Studio take it
+function writeMcpConfig(name: string, command: string, args: string[]): string {
+  return JSON.stringify({ mcpServers: { [name]: { command, args } } }, null, 2);
 }
 
 function DownloadButtons({ downloads }: { downloads: { label: string; url: string }[] }) {
@@ -97,7 +96,7 @@ export function CorpusIntro({
                 </p>
                 <DownloadButtons downloads={getDemoDownloads(id)} />
                 <div className="mt-2">
-                  <CodeSnippet text={writeMcpConfig(id, `/path/to/${id}-mcp`, [])} />
+                  <CodeSnippet text={writeMcpConfig(`${id}-mcp`, `/path/to/${id}-mcp`, [])} />
                 </div>
               </div>
             )}

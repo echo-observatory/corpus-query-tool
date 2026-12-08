@@ -26,6 +26,23 @@ inferred actors and the claim map.
 - A Mode B binary, that downloads a release from some public URL and runs it as
   an MCP server.
 
+## Use
+
+The demo, built from the example corpus, is at
+https://echo-observatory.github.io/corpus-query-tool/. Its "How to use with an
+AI agent" help shows how to add the corpus to an AI app, such as Claude
+Desktop, LM Studio or Jan.
+
+The latest release
+(https://github.com/echo-observatory/corpus-query-tool/releases/latest) has
+the MCP server (Mode B), for Linux, macOS and Windows. It runs any corpus
+published under `https://echo-observatory.github.io/`, from the URL of its
+GUI. The `preview` pre-release has the Mode A binaries of the demo corpus.
+
+To publish a corpus for these binaries, build its release (see below), and
+host the release folder with GitHub Pages, under
+`https://echo-observatory.github.io/`.
+
 ## Packages
 
 - `packages/engine-api`: the stable API between engines and the programs that
@@ -158,8 +175,8 @@ Run `npm run dev` first, then use one of:
 - LM Studio: add `"corpus-dev": { "url": "http://127.0.0.1:7300/mcp" }` to
   the `mcpServers` of `~/.lmstudio/mcp.json`.
 
-Claude Desktop only runs STDIO servers. To use it, run a release with the
-`mode-a` CLI, from the sources: set the command to `node`, with the absolute
+Claude Desktop only runs STDIO servers. To use it with the sources, run a
+release with the `mode-a` CLI: set the command to `node`, with the absolute
 paths of `packages/server/bin/mode-a.js` and of a release folder (such as
 `.dev/release`) as arguments. `mode-a` also serves the GUI of the release on
 `127.0.0.1`, on a free port, under `/<release hash>/`, and results link to it.

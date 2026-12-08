@@ -1,8 +1,8 @@
 // Where the published binaries are: the latest release has the MCP server.
 const RELEASES_URL = "https://github.com/echo-observatory/corpus-query-tool/releases";
 
-// The systems binaries are built for, and their archives (see the publish
-// workflow)
+// The systems binaries are built for, and their archives (see
+// .github/actions/build-binary)
 const PLATFORMS = [
   { label: "Windows", file: "windows-x64.zip" },
   { label: "macOS (Apple silicon)", file: "macos-arm64.tar.gz" },
