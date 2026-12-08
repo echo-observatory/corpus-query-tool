@@ -103,15 +103,13 @@ export function Root() {
           description={release.description}
           local={release.local}
         />
-        <div className="p-3">
-          <ToolPanel
-            engine={engine}
-            clusterColors={release.clusterColors}
-            onHighlight={setHighlight}
-            query={link && link.query}
-            canonicalQuery={link && response?.ok ? response.query : null}
-          />
-        </div>
+        <ToolPanel
+          engine={engine}
+          clusterColors={release.clusterColors}
+          onHighlight={setHighlight}
+          query={link && link.query}
+          canonicalQuery={link && response?.ok ? response.query : null}
+        />
       </section>
       <section className="w-50 d-flex flex-column bg-white">
         {link && response ? (

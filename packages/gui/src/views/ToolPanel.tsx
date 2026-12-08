@@ -1,3 +1,5 @@
+import { PiRobot } from "react-icons/pi";
+
 import type { ReleaseEngine } from "@corpus-query-tool/engine";
 import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
@@ -31,34 +33,41 @@ export function ToolPanel({
 }) {
   return (
     <>
-      <nav className="nav nav-pills font-monospace mb-3">
-        {engine.describe().map(({ name }) => (
-          <a
-            key={name}
-            className={`nav-link ${name === query?.tool ? "active" : ""}`}
-            href={encodeLink({ query: switchTool(query, name) })}
-          >
-            {name}
-          </a>
-        ))}
-      </nav>
+      <div className="p-3">
+        <nav className="btn-group mb-3" aria-label="Tool">
+          {engine.describe().map(({ name }) => (
+            <a
+              key={name}
+              className={`btn btn-outline-primary font-monospace ${name === query?.tool ? "active" : ""}`}
+              aria-current={name === query?.tool ? "page" : undefined}
+              href={encodeLink({ query: switchTool(query, name) })}
+            >
+              {name}
+            </a>
+          ))}
+        </nav>
 
-      {/* The canonical query shows the defaults. An invalid query is shown as
-      given, to be fixed. */}
-      {query && (
-        <QueryForm
-          engine={engine}
-          clusterColors={clusterColors}
-          onHighlight={onHighlight}
-          query={canonicalQuery ?? query}
-        />
-      )}
+        {/* The canonical query shows the defaults. An invalid query is shown
+        as given, to be fixed. */}
+        {query && (
+          <QueryForm
+            engine={engine}
+            clusterColors={clusterColors}
+            onHighlight={onHighlight}
+            query={canonicalQuery ?? query}
+          />
+        )}
+      </div>
 
       {canonicalQuery && (
-        <>
-          <p className="small mb-2">To run this query with an agent, give it this text:</p>
+        <div className="p-3 border-top">
+          <h2 className="h6 d-flex align-items-center gap-2">
+            <PiRobot />
+            Run this query with an agent
+          </h2>
+          <p className="small mb-2">Give it this text:</p>
           <CodeSnippet text={writeAgentPrompt(canonicalQuery)} />
-        </>
+        </div>
       )}
     </>
   );
