@@ -7,6 +7,7 @@ import { type Release, loadRelease } from "../lib/engine";
 import type { Highlight } from "../lib/highlight";
 import { loadLabelFont } from "../lib/labels";
 import { useHash } from "../lib/useHash";
+import { AppNav } from "./AppNav";
 import { CorpusIntro } from "./CorpusIntro";
 import { ToolPanel } from "./ToolPanel";
 import { ViewPanel } from "./ViewPanel";
@@ -95,6 +96,7 @@ export function Root() {
   return (
     <main className="d-flex vh-100">
       <section className="w-50 border-end overflow-auto">
+        <AppNav />
         <CorpusIntro
           id={release.manifest.corpus.id}
           title={release.manifest.corpus.name}
