@@ -1,5 +1,9 @@
-// The main script of the Mode A binary, a Node single executable that embeds
-// its release. Not an entry point of the package: Vite bundles it alone.
+// The main script of Mode A, in two forms. Not an entry point of the package:
+// Vite bundles it alone.
+// - The binary, a Node single executable that embeds its release.
+// - An MCP bundle (.mcpb), run by the Node of the AI app, with its release in
+//   a folder next to it.
+import { join } from "node:path";
 import { getRawAsset, isSea } from "node:sea";
 import { parseArgs } from "node:util";
 
@@ -9,16 +13,13 @@ import { loadRelease, requireEngine } from "./release";
 
 const USAGE = "Usage: mode-a [--public-url <url>]";
 
-async function main(): Promise<void> {
-  if (!isSea()) throw new Error("This script only runs as the Mode A binary.");
+// The release folder, in the bundle
+const BUNDLE_RELEASE = "release";
 
-  const { values } = parseArgs({
-    options: {
-      // Where the same release is published, if anywhere: results then get
-      // public links too.
-      "public-url": { type: "string" },
-    },
-  });
+// The release folder: in the bundle, or else in the cache, where the binary
+// writes its embedded files.
+async function getReleaseFolder(): Promise<string> {
+  if (!isSea()) return join(__dirname, BUNDLE_RELEASE);
 
   // Its embedded files are the release, keyed by their path. They are
   // already in memory: each one is a stream of one chunk.
@@ -31,8 +32,24 @@ async function main(): Promise<void> {
         },
       }),
   };
-  const folder = await extractRelease(files, getCacheFolder());
-  const release = await loadRelease(folder, requireEngine(folder));
+  return extractRelease(files, getCacheFolder());
+}
+
+async function main(): Promise<void> {
+  const { values } = parseArgs({
+    // Explicit: the AI app may run this script in a host process of its own.
+    args: process.argv.slice(2),
+    options: {
+      // Where the same release is published, if anywhere: results then get
+      // public links too.
+      "public-url": { type: "string" },
+    },
+  });
+
+  const folder = await getReleaseFolder();
+  // The engine is loaded once the manifest is read: a folder that is not a
+  // release then says so.
+  const release = await loadRelease(folder, (host) => requireEngine(folder)(host));
   await startServer({ release, publicUrl: values["public-url"] });
 }
 
