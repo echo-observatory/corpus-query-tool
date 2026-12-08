@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { getReleaseHash } from "@corpus-query-tool/engine-api";
+import { version as engineApiVersion } from "@corpus-query-tool/engine-api/package.json";
 
 import { buildRelease } from "../index";
 
@@ -225,7 +226,7 @@ describe("buildRelease", () => {
       .map(([path, text]) => ({ path, checksum: createHash("sha256").update(text).digest("hex") }))
       .sort((a, b) => (a.path < b.path ? -1 : 1));
     expect(manifest).toEqual({
-      engine_api_version: "0.0.0",
+      engine_api_version: engineApiVersion,
       corpus: { id: "test-corpus", name: "Test corpus", version: "1.2.0" },
       files,
       release_hash: await getReleaseHash(files),
