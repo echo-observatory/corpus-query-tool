@@ -15,6 +15,7 @@ export {
   getAllowedSites,
   getModeAConfig,
 } from "./binaries";
+export { type ModeABundleOptions, type ModeBBundleOptions, buildModeABundle, buildModeBBundle } from "./bundles";
 
 export interface BuildOptions {
   // Corpus snapshot, as a zip or a folder.

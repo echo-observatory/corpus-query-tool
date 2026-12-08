@@ -66,7 +66,7 @@ export function getAllowedSites(sites: string[]): string[] {
 }
 
 // Checks the main script first: it is the build step most often forgotten.
-async function checkMain(main: string): Promise<void> {
+export async function checkMain(main: string): Promise<void> {
   await stat(main).catch((error) => {
     if (error.code !== "ENOENT") throw error;
     throw new Error(`There is no main script at "${main}". Build it with "npm run build-server".`);
