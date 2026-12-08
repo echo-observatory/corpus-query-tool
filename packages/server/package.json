@@ -1,6 +1,6 @@
 {
   "name": "@corpus-query-tool/server",
-  "version": "0.0.1-alpha.0",
+  "version": "0.0.1-alpha.1",
   "description": "MCP shell and local web server for Mode A and Mode B",
   "main": "dist/corpus-query-tool-server.cjs.js",
   "module": "dist/corpus-query-tool-server.esm.js",
