@@ -5,11 +5,10 @@ import type { Query } from "@corpus-query-tool/engine-api";
 
 import type { Release } from "../../lib/app/engine";
 import { type Highlight, useHighlightedClaims } from "../../lib/input/highlight";
-import { DEFAULT_STEPS, MAP_STEPS, type MapStep, STEPS, type Step } from "../../lib/output/steps";
+import { DEFAULT_STEPS, type MapStep, STEPS, type Step } from "../../lib/output/steps";
+import { TOOL_VIEWS } from "../../tools";
 import { MapLegend } from "../../tools/map_claims/views/MapLegend";
-import { MapView } from "../../tools/map_claims/views/MapView";
-import { ActorList } from "../../tools/search_actors/ActorList";
-import { ClaimList } from "../../tools/search_claims/ClaimList";
+import type { ToolView } from "../../tools/tool";
 import { VerbatimView } from "./VerbatimView";
 
 interface ViewProps {
@@ -31,7 +30,8 @@ export function ViewPanel({
   const highlighted = useHighlightedClaims(release.engine, highlight);
   const [chosenStep, setStep] = useState<Step>("claims");
 
-  const steps = response.query.tool === "map_claims" ? MAP_STEPS : DEFAULT_STEPS;
+  // An error has no result to show in steps.
+  const steps = response.ok ? TOOL_VIEWS[response.query.tool].steps : DEFAULT_STEPS;
   const step = steps.includes(chosenStep) ? chosenStep : "claims";
 
   return (
@@ -83,27 +83,10 @@ function ResultView({
 }: ViewProps & { step: MapStep; highlighted: Set<string> | null }) {
   if (!response.ok) return <div className="alert alert-danger m-3">{response.error}</div>;
 
-  if (isResultOf(response, "map_claims")) {
-    const { tool, params } = response.query;
-    return (
-      <MapView
-        release={release}
-        response={response}
-        step={step}
-        highlighted={highlighted}
-        onViewportChange={(viewport) => onQueryChange({ tool, params: { ...params, viewport } })}
-      />
-    );
-  }
-
-  if (isResultOf(response, "search_claims")) {
-    return <ClaimList params={response.query.params} result={response.result} highlighted={highlighted} />;
-  }
-
-  if (isResultOf(response, "search_actors")) {
-    return <ActorList params={response.query.params} result={response.result} />;
-  }
-
-  // TODO: show the results of other tools
-  return null;
+  // Sound: the tool of the response picks its view, but TypeScript cannot
+  // follow it.
+  const { View } = TOOL_VIEWS[response.query.tool] as ToolView<ToolName>;
+  return (
+    <View release={release} response={response} step={step} highlighted={highlighted} onQueryChange={onQueryChange} />
+  );
 }
