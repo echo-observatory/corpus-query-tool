@@ -84,6 +84,19 @@ It ships the engine and the GUI built by `npm run build-engine` and
 can serve its GUI. It holds the GUI files, `engine.js`, the data (`data/`)
 and the manifest (`manifest.json`).
 
+To build the Mode A binary of a release, for the OS this runs on:
+
+```sh
+npm run build-server
+npm run build-mode-a -- <release folder> <binary>
+```
+
+The binary is a copy of the Node that runs this command, with the release
+embedded (on Windows, its name ends with `.exe`). It takes the same
+`--public-url` option as `mode-a`. At its first start, it writes its release
+into the cache folder of the OS (such as `~/.cache/corpus-query-tool` on
+Linux), and loads its `engine.js` from there.
+
 ## Development
 
 ### Example corpus
