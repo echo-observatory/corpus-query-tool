@@ -1,0 +1,51 @@
+name: Build binary
+description: >-
+  Builds a binary for the system of the runner, archives it, and uploads the
+  archive as the artifact <artifact>-<platform>. Node single executables are
+  copies of the Node that builds them: each system needs its own runner.
+inputs:
+  command:
+    description: The npm script that builds the binary (build-mode-a or build-mode-b)
+    required: true
+  args:
+    description: The arguments of the script, before the binary path
+    required: false
+    default: ""
+  name:
+    description: The name of the binary, and of its archive
+    required: true
+  artifact:
+    description: The prefix of the artifact name
+    required: true
+runs:
+  using: composite
+  steps:
+    - run: npm run build-server
+      shell: bash
+
+    # The archive is a zip on Windows, and a tar.gz elsewhere, which keeps the
+    # binary executable. Its name ends with the platform, such as linux-x64.
+    - id: build
+      shell: bash
+      env:
+        COMMAND: ${{ inputs.command }}
+        ARGS: ${{ inputs.args }}
+        NAME: ${{ inputs.name }}
+      run: |
+        os=$(echo "$RUNNER_OS" | tr '[:upper:]' '[:lower:]')
+        arch=$(echo "$RUNNER_ARCH" | tr '[:upper:]' '[:lower:]')
+        platform="$os-$arch"
+        echo "platform=$platform" >> "$GITHUB_OUTPUT"
+        mkdir -p dist archives
+        if [ "$RUNNER_OS" = Windows ]; then
+          npm run "$COMMAND" -- $ARGS "dist/$NAME.exe"
+          pwsh -NoProfile -Command "Compress-Archive -Path dist/$NAME.exe -DestinationPath archives/$NAME-$platform.zip"
+        else
+          npm run "$COMMAND" -- $ARGS "dist/$NAME"
+          tar -czf "archives/$NAME-$platform.tar.gz" -C dist "$NAME"
+        fi
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact }}-${{ steps.build.outputs.platform }}
+        path: archives

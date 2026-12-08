@@ -1,0 +1,83 @@
+# Publishes the MCP server (Mode B) once per version of the server package,
+# whatever the push that brings it: its binaries are built on the tag that
+# lerna gives this version, and published in a release of this tag. Published
+# binaries are named "corpus-query-tool-mcp".
+name: MCP server
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-server
+  cancel-in-progress: false
+
+env:
+  # The only site the published binaries download corpora from
+  ALLOWED_SITE: https://echo-observatory.github.io/
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+      tag: ${{ steps.check.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: check
+        run: |
+          tag="@corpus-query-tool/server@$(node -p 'require("./packages/server/package.json").version')"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            exit 0
+          elif git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No tag $tag yet: the MCP server is not published."
+          fi
+
+  binaries:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ needs.check.outputs.tag }}
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/build-binary
+        with:
+          command: build-mode-b
+          args: --allowed-site ${{ env.ALLOWED_SITE }}
+          name: corpus-query-tool-mcp
+          artifact: mcp-server-binary
+
+  # File names have no version: the public GUI links to the files of the
+  # latest release.
+  release:
+    needs: [check, binaries]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.check.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mcp-server-binary-*
+          path: archives
+          merge-multiple: true
+      - run: |
+          gh release create "$TAG" archives/* --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "MCP server ${TAG##*@}" \
+            --notes "The MCP server, for corpora published under ${ALLOWED_SITE}: run it with the URL of a corpus."

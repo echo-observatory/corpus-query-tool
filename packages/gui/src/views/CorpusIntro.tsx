@@ -72,7 +72,7 @@ export function CorpusIntro({
               </li>
               <li>
                 Add it to your AI app as a local MCP server, with this configuration. Replace <code>/path/to/</code>{" "}
-                with the folder where you extracted it.
+                with the folder where you extracted it. On Windows, the file name ends with <code>.exe</code>.
                 <div className="mt-2">
                   <CodeSnippet text={writeMcpConfig(id, "/path/to/corpus-query-tool-mcp", [PAGE_URL])} />
                 </div>

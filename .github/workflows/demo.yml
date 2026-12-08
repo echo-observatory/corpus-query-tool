@@ -1,0 +1,111 @@
+# Publishes the demo when any package version changed since the last time,
+# whatever the push that brings it (the version commit of lerna, a later
+# one...): the example release on GitHub Pages, and the Mode A binaries that
+# embed it, in the rolling "preview" pre-release. All are built on the pushed
+# commit. Published binaries are named "<corpus id>-mcp".
+name: Demo
+
+on:
+  push:
+    branches: [main]
+  # Runs by hand: always publishes the demo again.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo
+  cancel-in-progress: false
+
+jobs:
+  # The versions of the last publication are kept in the "preview" pre-release.
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: check
+        run: |
+          node .github/scripts/versions.js > versions.txt
+          gh release download preview --pattern versions.txt --dir published || true
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || ! cmp -s versions.txt published/versions.txt; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Built once, with the GUI of the demo: all binaries embed the release that
+  # Pages serves.
+  release:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      VITE_DEMO: "true"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-release
+          path: .dev/release
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: .dev/release
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  binaries:
+    needs: release
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v4
+        with:
+          name: demo-release
+          path: demo-release
+      - id: corpus
+        shell: bash
+        run: echo "id=$(node -p 'require("./demo-release/manifest.json").corpus.id')" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/build-binary
+        with:
+          command: build-mode-a
+          args: demo-release
+          name: ${{ steps.corpus.outputs.id }}-mcp
+          artifact: demo-binary
+
+  # Last: its versions say that the demo is published.
+  preview:
+    needs: binaries
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: demo-binary-*
+          path: archives
+          merge-multiple: true
+      - run: |
+          node .github/scripts/versions.js > archives/versions.txt
+          git tag --force preview
+          git push --force origin preview
+          gh release view preview > /dev/null 2>&1 ||
+            gh release create preview --prerelease --title "Preview" \
+              --notes "The demo: the example corpus, as published on https://echo-observatory.github.io/corpus-query-tool/, in MCP servers that embed it. Rebuilt with each new version."
+          gh release upload preview archives/* --clobber

@@ -175,22 +175,30 @@ Packages are versioned with lerna, in independent mode: run `npx lerna
 version`, then push, with its tags (`git push --follow-tags`). Later commits,
 such as a changelog, can go in the same push or a later one.
 
-The `Publish` workflow (`.github/workflows/publish.yml`) runs on each push to
-`main`, but only builds what a new version brings:
+Two workflows run on each push to `main`, but only build what a new version
+brings:
 
-- When any package version changed since the last publication, it publishes
-  the demo, built on the pushed commit: the example release on GitHub Pages,
-  and its Mode A binaries (`wikinews-tech-500-mcp-<os>-<arch>.tar.gz`, named
-  after the corpus id) in the `preview` pre-release, which each run replaces.
-- When the version of `@corpus-query-tool/server` has no release yet, it
-  builds the Mode B binaries (`corpus-query-tool-mcp-<os>-<arch>.tar.gz`) on
-  the tag of this version, and publishes them in a release of this tag, as the
-  latest release. Their file names have no version, so that
+- `Demo` (`.github/workflows/demo.yml`): when any package version changed
+  since the last publication, it publishes the demo, built on the pushed
+  commit. It builds the example release once, with the GUI of the demo
+  (`VITE_DEMO=true`: it says that it is a demo, and links to the Mode A
+  binaries of its corpus), and publishes it on GitHub Pages. It then builds
+  the Mode A binaries that embed this release
+  (`wikinews-tech-500-mcp-<os>-<arch>.<ext>`, named after the corpus id), in
+  the `preview` pre-release, which each run replaces. Running it by hand
+  publishes the demo again.
+- `MCP server` (`.github/workflows/mcp-server.yml`): when the version of
+  `@corpus-query-tool/server` has no release yet, it builds the Mode B
+  binaries (`corpus-query-tool-mcp-<os>-<arch>.<ext>`) on the tag of this
+  version, and publishes them in a release of this tag, as the latest release.
+  Their file names have no version, so that
   `https://github.com/echo-observatory/corpus-query-tool/releases/latest/download/<file>`
   always gives the latest ones.
 
-The GUI of the demo is built with `VITE_DEMO=true`: it says that it is a demo,
-and links to the Mode A binaries of its corpus.
+Binaries are built for Linux x64, macOS arm64 and Windows x64, each on its own
+runner (`.github/actions/build-binary`). They are archived as `.zip` on
+Windows, and as `.tar.gz` elsewhere, which keeps them executable. The macOS
+binaries only have an ad-hoc signature, and the Windows ones none.
 
-Running the workflow by hand publishes the demo again. GitHub Pages must be
-set to deploy from GitHub Actions, in the settings of the repository.
+GitHub Pages must be set to deploy from GitHub Actions, in the settings of the
+repository.
