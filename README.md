@@ -189,5 +189,8 @@ The `Publish` workflow (`.github/workflows/publish.yml`) runs on each push to
   `https://github.com/echo-observatory/corpus-query-tool/releases/latest/download/<file>`
   always gives the latest ones.
 
+The GUI of the demo is built with `VITE_DEMO=true`: it says that it is a demo,
+and links to the Mode A binaries of its corpus.
+
 Running the workflow by hand publishes the demo again. GitHub Pages must be
 set to deploy from GitHub Actions, in the settings of the repository.

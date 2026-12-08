@@ -3,12 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import type { ToolName, ToolResponse } from "@corpus-query-tool/engine";
 import { type Query, decodeLink, encodeLink } from "@corpus-query-tool/engine-api";
 
+import { IS_DEMO } from "../lib/demo";
 import { type Release, loadRelease } from "../lib/engine";
 import type { Highlight } from "../lib/highlight";
 import { loadLabelFont } from "../lib/labels";
 import { useHash } from "../lib/useHash";
 import { AppNav } from "./AppNav";
 import { CorpusIntro } from "./CorpusIntro";
+import { DemoBanner } from "./DemoBanner";
 import { ToolPanel } from "./ToolPanel";
 import { ViewPanel } from "./ViewPanel";
 
@@ -96,6 +98,7 @@ export function Root() {
   return (
     <main className="d-flex vh-100">
       <section className="w-50 border-end overflow-auto">
+        {IS_DEMO && <DemoBanner />}
         <AppNav />
         <CorpusIntro
           id={release.manifest.corpus.id}

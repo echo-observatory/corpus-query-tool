@@ -83,8 +83,11 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
-      # Its postinstall builds the engine, the GUI and the example release.
+      # Its postinstall builds the engine, the GUI and the example release. The
+      # GUI is the one of the demo.
       - run: npm ci
+        env:
+          VITE_DEMO: "true"
       - run: npm run build-server
       - run: |
           name="$(node -p 'require("./.dev/release/manifest.json").corpus.id')-mcp"

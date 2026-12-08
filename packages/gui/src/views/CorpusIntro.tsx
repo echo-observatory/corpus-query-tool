@@ -1,15 +1,29 @@
 import { Fragment } from "react";
 import { PiCompass, PiDownloadSimple, PiRobot } from "react-icons/pi";
 
-import { MCP_GUIDES, MCP_SERVER_DOWNLOADS } from "../lib/downloads";
+import { IS_DEMO } from "../lib/demo";
+import { MCP_GUIDES, MCP_SERVER_DOWNLOADS, getDemoDownloads } from "../lib/downloads";
 import { PAGE_URL } from "../lib/page";
 import { CodeSnippet } from "./CodeSnippet";
 import { ModalLink } from "./ModalLink";
 
-// The configuration of the MCP server, as Claude Desktop and LM Studio take
-// it, named after the corpus
-function getMcpConfig(id: string) {
-  return { mcpServers: { [id]: { command: "/path/to/corpus-query-tool-mcp", args: [PAGE_URL] } } };
+// The configuration of an MCP server, as Claude Desktop and LM Studio take it,
+// named after the corpus
+function writeMcpConfig(id: string, command: string, args: string[]): string {
+  return JSON.stringify({ mcpServers: { [id]: { command, args } } }, null, 2);
+}
+
+function DownloadButtons({ downloads }: { downloads: { label: string; url: string }[] }) {
+  return (
+    <div className="d-flex flex-wrap gap-2 mt-2">
+      {downloads.map(({ label, url }) => (
+        <a key={url} className="btn btn-sm btn-outline-primary icon-link" href={url}>
+          <PiDownloadSimple />
+          {label}
+        </a>
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -54,20 +68,13 @@ export function CorpusIntro({
             <ol className="d-flex flex-column gap-2">
               <li>
                 Download the MCP server for your computer, and extract it:
-                <div className="d-flex flex-wrap gap-2 mt-2">
-                  {MCP_SERVER_DOWNLOADS.map(({ label, url }) => (
-                    <a key={url} className="btn btn-sm btn-outline-primary icon-link" href={url}>
-                      <PiDownloadSimple />
-                      {label}
-                    </a>
-                  ))}
-                </div>
+                <DownloadButtons downloads={MCP_SERVER_DOWNLOADS} />
               </li>
               <li>
                 Add it to your AI app as a local MCP server, with this configuration. Replace <code>/path/to/</code>{" "}
                 with the folder where you extracted it.
                 <div className="mt-2">
-                  <CodeSnippet text={JSON.stringify(getMcpConfig(id), null, 2)} />
+                  <CodeSnippet text={writeMcpConfig(id, "/path/to/corpus-query-tool-mcp", [PAGE_URL])} />
                 </div>
               </li>
               <li>Restart your AI app. The first time, the MCP server downloads the corpus: it can take a moment.</li>
@@ -82,6 +89,18 @@ export function CorpusIntro({
               ))}
               .
             </p>
+            {IS_DEMO && (
+              <div className="mt-3 pt-3 border-top">
+                <h3 className="h6">For this demo</h3>
+                <p className="mb-0">
+                  You can also download an MCP server with the corpus inside. It is set up the same way, with no URL:
+                </p>
+                <DownloadButtons downloads={getDemoDownloads(id)} />
+                <div className="mt-2">
+                  <CodeSnippet text={writeMcpConfig(id, `/path/to/${id}-mcp`, [])} />
+                </div>
+              </div>
+            )}
           </ModalLink>
         )}
       </p>
