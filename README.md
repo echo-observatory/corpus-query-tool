@@ -39,8 +39,8 @@ inferred actors and the claim map.
 - `packages/gui`: the web GUI. Shows one query and its result.
 - `packages/server`: the MCP server and local web server, for Mode A and
   Mode B.
-- `packages/builder`: builds a release (and Mode A binaries) from a corpus
-  snapshot.
+- `packages/builder`: builds a release from a corpus snapshot, and the Mode A
+  and Mode B binaries.
 
 ## Stack
 
@@ -96,6 +96,28 @@ embedded (on Windows, its name ends with `.exe`). It takes the same
 `--public-url` option as `mode-a`. At its first start, it writes its release
 into the cache folder of the OS (such as `~/.cache/corpus-query-tool` on
 Linux), and loads its `engine.js` from there.
+
+To build the Mode B binary, for the OS this runs on:
+
+```sh
+npm run build-server
+npm run build-mode-b -- [--allowed-site <url>]... <binary>
+```
+
+It runs as `<binary> <public URL> [--reset]`. At its first start with a URL,
+it downloads the release published there into the cache, checks each file
+against the manifest, and pins the release to the URL. Later starts use the
+pinned release, with no network: a corpus does not change under an agent
+without notice. `--reset` downloads the release that the URL serves now, and
+pins it instead. Results get public links only while the URL still serves the
+pinned release. A release that needs a newer engine API is refused, with a
+message to update the binary.
+
+Mode B runs the `engine.js` that it downloads. So a binary only downloads
+from its allowed sites: URL prefixes, given with `--allowed-site` at build. A
+binary built without any allows every site: build one for your own corpora,
+or for local tests. The Mode B binaries published by this repo only allow
+`https://echo-observatory.github.io/`.
 
 ## Development
 

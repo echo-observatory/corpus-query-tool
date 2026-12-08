@@ -12,7 +12,8 @@ import { loadRelease, requireEngine } from "./release";
 const USAGE = "Usage: mode-b <public URL> [--reset]";
 
 // The asset that lists the sites this binary may download releases from: URL
-// prefixes, each ending with "/". Without it, any site is allowed.
+// prefixes, each ending with "/", as the builder writes them. Without it, any
+// site is allowed.
 const ALLOWED_SITES = "allowed-sites.json";
 
 async function main(): Promise<void> {

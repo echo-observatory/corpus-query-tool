@@ -7,7 +7,14 @@ import { writeMap } from "./map";
 import { openSnapshot } from "./snapshot";
 import { columnsOf, convertTable, describeColumns } from "./tables";
 
-export { type ModeAOptions, buildModeA, getSeaConfig } from "./modeA";
+export {
+  type ModeAOptions,
+  type ModeBOptions,
+  buildModeA,
+  buildModeB,
+  getAllowedSites,
+  getModeAConfig,
+} from "./binaries";
 
 export interface BuildOptions {
   // Corpus snapshot, as a zip or a folder.

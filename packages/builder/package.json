@@ -6,7 +6,8 @@
   "module": "dist/corpus-query-tool-builder.esm.js",
   "bin": {
     "build-release": "bin/build-release.js",
-    "build-mode-a": "bin/build-mode-a.js"
+    "build-mode-a": "bin/build-mode-a.js",
+    "build-mode-b": "bin/build-mode-b.js"
   },
   "files": [
     "/dist",
