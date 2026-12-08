@@ -19,6 +19,7 @@ function snapshotFiles(specVersion = "1.0.0", version: string | null = "1.2.0"):
   const descriptor = {
     name: "test-corpus",
     title: "Test corpus",
+    description: "A corpus to test.",
     ...(version !== null && { version }),
     snapshot: {
       spec_version: specVersion,
@@ -113,6 +114,7 @@ const EXPECTED = {
       {
         name: "test-corpus",
         title: "Test corpus",
+        description: "A corpus to test.",
         method: "How claims are made.",
         fields: {
           claims: [

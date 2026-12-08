@@ -9,6 +9,7 @@ export interface Field {
 export interface Descriptor {
   name: string;
   title?: string;
+  description?: string;
   version?: string;
   snapshot: {
     spec_version: string;

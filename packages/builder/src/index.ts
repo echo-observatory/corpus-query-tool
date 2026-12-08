@@ -101,6 +101,7 @@ async function writeRelease(
   const corpus = {
     name: descriptor.name,
     title: descriptor.title ?? descriptor.name,
+    description: descriptor.description ?? null,
     method: descriptor.snapshot.claim_inference?.description ?? null,
     fields: {
       claims: describeColumns(claimFields, claimColumns),
