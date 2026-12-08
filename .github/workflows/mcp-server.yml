@@ -61,10 +61,29 @@ jobs:
           name: corpus-query-tool-mcp
           artifact: mcp-server-binary
 
+  # The MCP bundle runs on the Node of the AI app, on every OS: built once.
+  bundle:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.check.outputs.tag }}
+      - uses: ./.github/actions/setup
+      - run: |
+          npm run build-server
+          mkdir -p archives
+          npm run build-mode-b -- --allowed-site "$ALLOWED_SITE" archives/corpus-query-tool-mcp.mcpb
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mcp-server-binary-mcpb
+          path: archives
+
   # File names have no version: the public GUI links to the files of the
   # latest release.
   release:
-    needs: [check, binaries]
+    needs: [check, binaries, bundle]
     runs-on: ubuntu-latest
     permissions:
       contents: write

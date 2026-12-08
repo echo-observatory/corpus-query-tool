@@ -25,6 +25,8 @@ inferred actors and the claim map.
   server.
 - A Mode B binary, that downloads a release from some public URL and runs it as
   an MCP server.
+- MCP bundles (`.mcpb`) of Mode A and Mode B: extensions that Claude Desktop
+  installs in one click. They run on the Node of the AI app, on every OS.
 
 ## Use
 
@@ -35,9 +37,10 @@ Desktop, LM Studio or Jan.
 
 The latest release
 (https://github.com/echo-observatory/corpus-query-tool/releases/latest) has
-the MCP server (Mode B), for Linux, macOS and Windows. It runs any corpus
-published under `https://echo-observatory.github.io/`, from the URL of its
-GUI. The `preview` pre-release has the Mode A binaries of the demo corpus.
+the MCP server (Mode B): as a Claude Desktop extension, and as binaries for
+Linux, macOS and Windows. It runs any corpus published under
+`https://echo-observatory.github.io/`, from the URL of its GUI. The `preview`
+pre-release has Mode A, with the demo corpus inside, in the same forms.
 
 To publish a corpus for these binaries, build its release (see below), and
 host the release folder with GitHub Pages, under
@@ -114,12 +117,22 @@ embedded (on Windows, its name ends with `.exe`). It takes the same
 into the cache folder of the OS (such as `~/.cache/corpus-query-tool` on
 Linux), and loads its `engine.js` from there.
 
+With an output that ends with `.mcpb`, it builds the MCP bundle of the
+release instead, for every OS. The bundle holds the main script and the
+release folder. The AI app runs the script with its own Node (22.12 or later),
+which loads the `engine.js` of the release folder.
+
 To build the Mode B binary, for the OS this runs on:
 
 ```sh
 npm run build-server
 npm run build-mode-b -- [--allowed-site <url>]... <binary>
 ```
+
+With an output that ends with `.mcpb`, it builds the MCP bundle instead, for
+every OS: the main script, and the allowed sites if any. The AI app asks the
+user for the public URL, and runs the script with its own Node (22.12 or
+later).
 
 It runs as `<binary> <public URL> [--reset]`. At its first start with a URL,
 it downloads the release published there into the cache, checks each file
@@ -201,13 +214,13 @@ brings:
   (`VITE_DEMO=true`: it says that it is a demo, and links to the Mode A
   binaries of its corpus), and publishes it on GitHub Pages. It then builds
   the Mode A binaries that embed this release
-  (`wikinews-tech-500-mcp-<os>-<arch>.<ext>`, named after the corpus id), in
-  the `preview` pre-release, which each run replaces. Running it by hand
+  (`wikinews-tech-500-mcp-<os>-<arch>.<ext>`, named after the corpus id) and
+  its MCP bundle (`wikinews-tech-500-mcp.mcpb`), in the `preview` pre-release, which each run replaces. Running it by hand
   publishes the demo again.
 - `MCP server` (`.github/workflows/mcp-server.yml`): when the version of
   `@corpus-query-tool/server` has no release yet, it builds the Mode B
-  binaries (`corpus-query-tool-mcp-<os>-<arch>.<ext>`) on the tag of this
-  version, and publishes them in a release of this tag, as the latest release.
+  binaries (`corpus-query-tool-mcp-<os>-<arch>.<ext>`) and its MCP bundle
+  (`corpus-query-tool-mcp.mcpb`) on the tag of this version, and publishes them in a release of this tag, as the latest release.
   Their file names have no version, so that
   `https://github.com/echo-observatory/corpus-query-tool/releases/latest/download/<file>`
   always gives the latest ones.
@@ -215,7 +228,8 @@ brings:
 Binaries are built for Linux x64, macOS arm64 and Windows x64, each on its own
 runner (`.github/actions/build-binary`). They are archived as `.zip` on
 Windows, and as `.tar.gz` elsewhere, which keeps them executable. The macOS
-binaries only have an ad-hoc signature, and the Windows ones none.
+binaries only have an ad-hoc signature, and the Windows ones none. MCP
+bundles are built once, on Linux: they hold no binary.
 
 GitHub Pages must be set to deploy from GitHub Actions, in the settings of the
 repository.
