@@ -1,0 +1,90 @@
+import { Fragment } from "react";
+import { PiCompass, PiDownloadSimple, PiRobot } from "react-icons/pi";
+
+import { MCP_GUIDES, MCP_SERVER_DOWNLOADS } from "../lib/downloads";
+import { PAGE_URL } from "../lib/page";
+import { CodeSnippet } from "./CodeSnippet";
+import { ModalLink } from "./ModalLink";
+
+// The configuration of the MCP server, as Claude Desktop and LM Studio take
+// it, named after the corpus
+function getMcpConfig(id: string) {
+  return { mcpServers: { [id]: { command: "/path/to/corpus-query-tool-mcp", args: [PAGE_URL] } } };
+}
+
+/**
+ * What the corpus is, and how to use this page and the corpus.
+ */
+export function CorpusIntro({
+  id,
+  title,
+  description,
+  local,
+}: {
+  id: string;
+  title: string;
+  description: string | null;
+  // Served by a local MCP server: the user already runs one.
+  local: boolean;
+}) {
+  return (
+    <header className="p-3 border-bottom">
+      <h1 className="h4">{title}</h1>
+      {description && <p className="mb-2">{description}</p>}
+      <p className="d-flex gap-3 mb-0">
+        <ModalLink icon={<PiCompass />} label="How to explore" title="How to explore">
+          <p>This page queries the corpus with the same tools as AI agents.</p>
+          <ul>
+            <li>Pick a tool, set its filters, and apply them.</li>
+            <li>
+              The result shows on the right: as lists, on the claim map, and as the exact text an agent gets
+              ("Verbatim").
+            </li>
+            <li>Each query has its own URL: share it to show the same result.</li>
+          </ul>
+          <p className="mb-0">Below the filters, a text gives the same query to an agent.</p>
+        </ModalLink>
+        {!local && (
+          <ModalLink icon={<PiRobot />} label="How to use with an AI agent" title="How to use with an AI agent">
+            <p>
+              AI apps, such as Claude Desktop, can explore this corpus for you, with the same tools as this page. Their
+              answers link back to this page, so that you can check what they saw.
+            </p>
+            <p>The corpus connects to your AI app through a small program, its MCP server:</p>
+            <ol className="d-flex flex-column gap-2">
+              <li>
+                Download the MCP server for your computer, and extract it:
+                <div className="d-flex flex-wrap gap-2 mt-2">
+                  {MCP_SERVER_DOWNLOADS.map(({ label, url }) => (
+                    <a key={url} className="btn btn-sm btn-outline-primary icon-link" href={url}>
+                      <PiDownloadSimple />
+                      {label}
+                    </a>
+                  ))}
+                </div>
+              </li>
+              <li>
+                Add it to your AI app as a local MCP server, with this configuration. Replace <code>/path/to/</code>{" "}
+                with the folder where you extracted it.
+                <div className="mt-2">
+                  <CodeSnippet text={JSON.stringify(getMcpConfig(id), null, 2)} />
+                </div>
+              </li>
+              <li>Restart your AI app. The first time, the MCP server downloads the corpus: it can take a moment.</li>
+            </ol>
+            <p className="mb-0">
+              Need help with step 2? See the guides for{" "}
+              {MCP_GUIDES.map(({ label, url }, index) => (
+                <Fragment key={url}>
+                  {index > 0 && (index === MCP_GUIDES.length - 1 ? " or " : ", ")}
+                  <a href={url}>{label}</a>
+                </Fragment>
+              ))}
+              .
+            </p>
+          </ModalLink>
+        )}
+      </p>
+    </header>
+  );
+}

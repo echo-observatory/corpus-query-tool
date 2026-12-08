@@ -5,10 +5,9 @@ import { Fragment } from "react";
 import { type ToolName, type ToolResponse, isResultOf } from "@corpus-query-tool/engine";
 import { formatForAgents } from "@corpus-query-tool/engine-api";
 
-hljs.registerLanguage("json", jsonLanguage);
+import { PAGE_URL } from "../lib/page";
 
-// The page without its query, as the links of agents start
-const GUI_URL = window.location.origin + window.location.pathname;
+hljs.registerLanguage("json", jsonLanguage);
 
 // Columns have these colors in turn (see index.scss).
 const COLUMN_COLORS = 6;
@@ -17,7 +16,7 @@ const COLUMN_COLORS = 6;
  * What agents get, with only its layout changed to be readable.
  */
 export function VerbatimView({ response }: { response: ToolResponse<ToolName> }) {
-  const text = formatForAgents(response, GUI_URL);
+  const text = formatForAgents(response, PAGE_URL);
 
   return (
     <pre className="m-0 p-3 text-break" style={{ whiteSpace: "pre-wrap" }}>

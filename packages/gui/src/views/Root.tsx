@@ -7,6 +7,7 @@ import { type Release, loadRelease } from "../lib/engine";
 import type { Highlight } from "../lib/highlight";
 import { loadLabelFont } from "../lib/labels";
 import { useHash } from "../lib/useHash";
+import { CorpusIntro } from "./CorpusIntro";
 import { ToolPanel } from "./ToolPanel";
 import { ViewPanel } from "./ViewPanel";
 
@@ -93,14 +94,22 @@ export function Root() {
 
   return (
     <main className="d-flex vh-100">
-      <section className="w-50 p-3 border-end overflow-auto">
-        <ToolPanel
-          engine={engine}
-          clusterColors={release.clusterColors}
-          onHighlight={setHighlight}
-          query={link && link.query}
-          canonicalQuery={link && response?.ok ? response.query : null}
+      <section className="w-50 border-end overflow-auto">
+        <CorpusIntro
+          id={release.manifest.corpus.id}
+          title={release.manifest.corpus.name}
+          description={release.description}
+          local={release.local}
         />
+        <div className="p-3">
+          <ToolPanel
+            engine={engine}
+            clusterColors={release.clusterColors}
+            onHighlight={setHighlight}
+            query={link && link.query}
+            canonicalQuery={link && response?.ok ? response.query : null}
+          />
+        </div>
       </section>
       <section className="w-50 d-flex flex-column bg-white">
         {link && response ? (

@@ -156,3 +156,21 @@ $map-frame-border: 1px dashed $gray-500;
     border: $map-frame-border;
   }
 }
+
+// A native dialog, as a Bootstrap modal (see ModalLink.tsx): it covers the
+// page, and the browser draws the backdrop.
+dialog.modal {
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: none;
+
+  &[open] {
+    display: block;
+  }
+
+  &::backdrop {
+    background: rgba($black, $modal-backdrop-opacity);
+  }
+}
