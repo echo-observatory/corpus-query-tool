@@ -168,3 +168,26 @@ same release is published, results also get public links. At start, `mode-a`
 checks the release hash in the manifest at this URL: if it differs, or if the
 URL cannot be reached, results only get local links, and the reason goes to
 stderr.
+
+### Publishing
+
+Packages are versioned with lerna, in independent mode: run `npx lerna
+version`, then push, with its tags (`git push --follow-tags`). Later commits,
+such as a changelog, can go in the same push or a later one.
+
+The `Publish` workflow (`.github/workflows/publish.yml`) runs on each push to
+`main`, but only builds what a new version brings:
+
+- When any package version changed since the last publication, it publishes
+  the demo, built on the pushed commit: the example release on GitHub Pages,
+  and its Mode A binaries (`wikinews-tech-500-mcp-<os>-<arch>.tar.gz`, named
+  after the corpus id) in the `preview` pre-release, which each run replaces.
+- When the version of `@corpus-query-tool/server` has no release yet, it
+  builds the Mode B binaries (`corpus-query-tool-mcp-<os>-<arch>.tar.gz`) on
+  the tag of this version, and publishes them in a release of this tag, as the
+  latest release. Their file names have no version, so that
+  `https://github.com/echo-observatory/corpus-query-tool/releases/latest/download/<file>`
+  always gives the latest ones.
+
+Running the workflow by hand publishes the demo again. GitHub Pages must be
+set to deploy from GitHub Actions, in the settings of the repository.
