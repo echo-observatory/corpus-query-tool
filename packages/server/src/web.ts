@@ -2,6 +2,8 @@ import { type Server, createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import sirv from "sirv";
 
+import { LOCAL_SERVER_PATH } from "@corpus-query-tool/engine-api";
+
 import type { LoadedRelease } from "./index";
 
 export interface WebServer {
@@ -12,7 +14,8 @@ export interface WebServer {
 
 /**
  * Serves the files of a release under /<release hash>/, on 127.0.0.1. The GUI
- * of the release opens the links of results there.
+ * of the release opens the links of results there. It also serves the file
+ * that tells the GUI it runs locally.
  */
 export async function startWebServer(release: LoadedRelease, port = 0): Promise<WebServer> {
   const prefix = `/${release.manifest.release_hash}/`;
@@ -32,6 +35,10 @@ export async function startWebServer(release: LoadedRelease, port = 0): Promise<
 
     // sirv serves the path within the release.
     request.url = url.slice(prefix.length - 1);
+    if (new URL(request.url, "http://localhost").pathname === `/${LOCAL_SERVER_PATH}`) {
+      response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ local: true }));
+      return;
+    }
     serve(request, response);
   });
 

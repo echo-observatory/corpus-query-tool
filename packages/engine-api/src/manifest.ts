@@ -4,6 +4,10 @@ import type { Manifest } from "./index";
 // files.
 export const MANIFEST_PATH = "manifest.json";
 
+// A file that only the local server of Mode A and Mode B serves, next to the
+// release files: {"local": true}. The GUI then knows that an MCP server runs it.
+export const LOCAL_SERVER_PATH = "local.json";
+
 // The sha256 of some bytes, in lowercase hex.
 export async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));

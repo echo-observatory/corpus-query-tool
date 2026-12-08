@@ -6,7 +6,7 @@
 
 export { decodeLink, encodeLink, type Link } from "./links";
 export { formatForAgents, type PublicGui } from "./text";
-export { MANIFEST_PATH, getReleaseHash, sha256 } from "./manifest";
+export { LOCAL_SERVER_PATH, MANIFEST_PATH, getReleaseHash, sha256 } from "./manifest";
 
 export interface Manifest {
   // The version of this package the release was built with.

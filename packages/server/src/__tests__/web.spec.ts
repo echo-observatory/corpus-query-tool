@@ -35,6 +35,10 @@ describe("startWebServer", () => {
     expect(web.guiUrl).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/hash\/$/);
   });
 
+  it("tells the GUI that it runs locally", async () => {
+    expect(await (await fetch(`${web.guiUrl}local.json`)).json()).toEqual({ local: true });
+  });
+
   it("serves the GUI and the release files, with their types", async () => {
     const page = await fetch(web.guiUrl);
     expect(page.headers.get("content-type")).toBe("text/html;charset=utf-8");
