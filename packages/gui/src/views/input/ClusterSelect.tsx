@@ -4,10 +4,10 @@ import Select from "react-select";
 import type { ReleaseEngine } from "@corpus-query-tool/engine";
 import type { Query } from "@corpus-query-tool/engine-api";
 
-import { getFilters } from "../lib/filters";
-import { type OnHighlight, hoverProps } from "../lib/highlight";
-import { selectProps } from "../lib/selectProps";
-import { Disc } from "./Disc";
+import { getFilters } from "../../lib/input/filters";
+import { type OnHighlight, hoverProps } from "../../lib/input/highlight";
+import { selectProps } from "../../lib/input/selectProps";
+import { Disc } from "../widgets/Disc";
 
 // Under the input, as shortcuts
 const TOP_CLUSTERS = 5;

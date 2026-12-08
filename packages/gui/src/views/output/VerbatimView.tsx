@@ -5,7 +5,7 @@ import { Fragment } from "react";
 import { type ToolName, type ToolResponse, isResultOf } from "@corpus-query-tool/engine";
 import { formatForAgents } from "@corpus-query-tool/engine-api";
 
-import { PAGE_URL } from "../lib/page";
+import { PAGE_URL } from "../../lib/app/page";
 
 hljs.registerLanguage("json", jsonLanguage);
 

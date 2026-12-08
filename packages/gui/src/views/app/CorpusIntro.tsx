@@ -1,11 +1,11 @@
 import { Fragment } from "react";
 import { PiCompass, PiDownloadSimple, PiRobot } from "react-icons/pi";
 
-import { IS_DEMO } from "../lib/demo";
-import { MCP_GUIDES, MCP_SERVER_DOWNLOADS, getDemoDownloads } from "../lib/downloads";
-import { PAGE_URL } from "../lib/page";
-import { CodeSnippet } from "./CodeSnippet";
-import { ModalLink } from "./ModalLink";
+import { IS_DEMO } from "../../lib/app/demo";
+import { MCP_GUIDES, MCP_SERVER_DOWNLOADS, getDemoDownloads } from "../../lib/app/downloads";
+import { PAGE_URL } from "../../lib/app/page";
+import { CodeSnippet } from "../widgets/CodeSnippet";
+import { ModalLink } from "../widgets/ModalLink";
 
 // The configuration of an MCP server, as Claude Desktop and LM Studio take it,
 // named after the corpus

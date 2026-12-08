@@ -3,16 +3,16 @@ import { useEffect, useMemo, useState } from "react";
 import type { ToolName, ToolResponse } from "@corpus-query-tool/engine";
 import { type Query, decodeLink, encodeLink } from "@corpus-query-tool/engine-api";
 
-import { IS_DEMO } from "../lib/demo";
-import { type Release, loadRelease } from "../lib/engine";
-import type { Highlight } from "../lib/highlight";
-import { loadLabelFont } from "../lib/labels";
-import { useHash } from "../lib/useHash";
-import { AppNav } from "./AppNav";
-import { CorpusIntro } from "./CorpusIntro";
-import { DemoBanner } from "./DemoBanner";
-import { ToolPanel } from "./ToolPanel";
-import { ViewPanel } from "./ViewPanel";
+import { IS_DEMO } from "../lib/app/demo";
+import { type Release, loadRelease } from "../lib/app/engine";
+import { useHash } from "../lib/app/useHash";
+import type { Highlight } from "../lib/input/highlight";
+import { loadLabelFont } from "../tools/map_claims/lib/labels";
+import { AppNav } from "./app/AppNav";
+import { CorpusIntro } from "./app/CorpusIntro";
+import { DemoBanner } from "./app/DemoBanner";
+import { ToolPanel } from "./input/ToolPanel";
+import { ViewPanel } from "./output/ViewPanel";
 
 export function Root() {
   const hash = useHash();

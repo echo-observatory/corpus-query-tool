@@ -11,12 +11,12 @@ import type { SigmaOptions } from "sigma/types";
 
 import { type Claim, type ClaimMap, getViewportLevel, parseViewport } from "@corpus-query-tool/engine";
 
+import { UNSELECTED_COLOR } from "../../../lib/app/clusterColors";
+import type { MapResponse, Release } from "../../../lib/app/engine";
+import type { MapStep } from "../../../lib/output/steps";
 import { MAX_RATIO, MIN_RATIO } from "../lib/camera";
-import { UNSELECTED_COLOR } from "../lib/clusterColors";
-import type { MapResponse, Release } from "../lib/engine";
 import { LABEL_FONT, getClaimLabel } from "../lib/labels";
 import { BACKGROUND_CLAIM_OPACITY, ZONE_BORDER_COLOR } from "../lib/mapColors";
-import type { MapStep } from "../lib/steps";
 import { getSliceColors, getSliceValueAttribute } from "../lib/zoneColors";
 import { readZones } from "../lib/zones";
 import { MapCamera } from "./MapCamera";

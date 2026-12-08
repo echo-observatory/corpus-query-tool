@@ -3,8 +3,10 @@ import { PiCaretDown, PiCaretLeft, PiCaretRight, PiCaretUp } from "react-icons/p
 
 import { getViewportLevel, parseViewport } from "@corpus-query-tool/engine";
 
-import { NO_CLUSTER_COLOR, OTHER_CLUSTERS_COLOR, UNSELECTED_COLOR } from "../lib/clusterColors";
-import type { MapResponse, Release } from "../lib/engine";
+import { NO_CLUSTER_COLOR, OTHER_CLUSTERS_COLOR, UNSELECTED_COLOR } from "../../../lib/app/clusterColors";
+import type { MapResponse, Release } from "../../../lib/app/engine";
+import { MAP_STEPS, STEPS, type Step } from "../../../lib/output/steps";
+import { Disc } from "../../../views/widgets/Disc";
 import {
   BACKGROUND_CLAIM_OPACITY,
   DENSITY_COLORS,
@@ -13,8 +15,6 @@ import {
   ZONE_BORDER_COLOR,
   getZoneColor,
 } from "../lib/mapColors";
-import { MAP_STEPS, STEPS, type Step } from "../lib/steps";
-import { Disc } from "./Disc";
 
 // Where each step is, between precision and abstraction
 const DESCRIPTIONS: Record<Step, string> = {

@@ -1,7 +1,7 @@
 import type { ToolParams, ToolResult } from "@corpus-query-tool/engine";
 
-import { formatDates } from "../lib/dates";
-import { PageHeader } from "./PageHeader";
+import { PageHeader } from "../../views/output/PageHeader";
+import { formatDates } from "./dates";
 
 /**
  * One page of claims, with links to the pages around it.

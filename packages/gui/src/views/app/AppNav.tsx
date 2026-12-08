@@ -1,7 +1,7 @@
 import { PiHeart } from "react-icons/pi";
 import { PiGithubLogo, PiInfo } from "react-icons/pi";
 
-import { ModalLink } from "./ModalLink";
+import { ModalLink } from "../widgets/ModalLink";
 
 const ECHO_URL = "https://echolab-dtu.github.io/";
 const OUESTWARE_URL = "https://www.ouestware.com/en/";

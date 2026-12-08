@@ -5,9 +5,9 @@ import AsyncSelect from "react-select/async";
 import type { ReleaseEngine } from "@corpus-query-tool/engine";
 import type { Query } from "@corpus-query-tool/engine-api";
 
-import { getFilters } from "../lib/filters";
-import { type OnHighlight, hoverProps } from "../lib/highlight";
-import { selectProps } from "../lib/selectProps";
+import { getFilters } from "../../lib/input/filters";
+import { type OnHighlight, hoverProps } from "../../lib/input/highlight";
+import { selectProps } from "../../lib/input/selectProps";
 
 interface ActorOption {
   value: string;

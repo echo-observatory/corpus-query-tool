@@ -3,9 +3,9 @@ import type { FormEvent } from "react";
 import type { ReleaseEngine } from "@corpus-query-tool/engine";
 import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
-import type { OnHighlight } from "../lib/highlight";
+import type { OnHighlight } from "../../lib/input/highlight";
+import { ClearableInput } from "../widgets/ClearableInput";
 import { ActorSelect } from "./ActorSelect";
-import { ClearableInput } from "./ClearableInput";
 import { ClusterSelect } from "./ClusterSelect";
 
 // The params that the form edits as plain text fields.

@@ -1,8 +1,8 @@
 import type { ToolParams, ToolResult } from "@corpus-query-tool/engine";
 import { encodeLink } from "@corpus-query-tool/engine-api";
 
-import { getFilters } from "../lib/filters";
-import { PageHeader } from "./PageHeader";
+import { getFilters } from "../../lib/input/filters";
+import { PageHeader } from "../../views/output/PageHeader";
 
 /**
  * One page of actors. Each one links to its claims, with the other filters.

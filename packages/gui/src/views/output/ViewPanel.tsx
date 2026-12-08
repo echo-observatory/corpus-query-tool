@@ -3,13 +3,13 @@ import { useState } from "react";
 import { type ToolName, type ToolResponse, isResultOf } from "@corpus-query-tool/engine";
 import type { Query } from "@corpus-query-tool/engine-api";
 
-import type { Release } from "../lib/engine";
-import { type Highlight, useHighlightedClaims } from "../lib/highlight";
-import { DEFAULT_STEPS, MAP_STEPS, type MapStep, STEPS, type Step } from "../lib/steps";
-import { ActorList } from "./ActorList";
-import { ClaimList } from "./ClaimList";
-import { MapLegend } from "./MapLegend";
-import { MapView } from "./MapView";
+import type { Release } from "../../lib/app/engine";
+import { type Highlight, useHighlightedClaims } from "../../lib/input/highlight";
+import { DEFAULT_STEPS, MAP_STEPS, type MapStep, STEPS, type Step } from "../../lib/output/steps";
+import { MapLegend } from "../../tools/map_claims/views/MapLegend";
+import { MapView } from "../../tools/map_claims/views/MapView";
+import { ActorList } from "../../tools/search_actors/ActorList";
+import { ClaimList } from "../../tools/search_claims/ClaimList";
 import { VerbatimView } from "./VerbatimView";
 
 interface ViewProps {

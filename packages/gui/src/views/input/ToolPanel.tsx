@@ -3,10 +3,10 @@ import { PiRobot } from "react-icons/pi";
 import type { ReleaseEngine } from "@corpus-query-tool/engine";
 import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
-import { writeAgentPrompt } from "../lib/agentPrompt";
-import { getFilters } from "../lib/filters";
-import type { OnHighlight } from "../lib/highlight";
-import { CodeSnippet } from "./CodeSnippet";
+import { writeAgentPrompt } from "../../lib/input/agentPrompt";
+import { getFilters } from "../../lib/input/filters";
+import type { OnHighlight } from "../../lib/input/highlight";
+import { CodeSnippet } from "../widgets/CodeSnippet";
 import { QueryForm } from "./QueryForm";
 
 // Switching tools keeps the common filters, and resets the params of the tool.
