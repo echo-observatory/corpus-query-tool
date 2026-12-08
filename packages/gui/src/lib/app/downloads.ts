@@ -23,9 +23,16 @@ export function getDemoDownloads(id: string) {
   }));
 }
 
-// How to add a local MCP server, in common AI apps
-export const MCP_GUIDES = [
-  { label: "Claude Desktop", url: "https://modelcontextprotocol.io/docs/develop/connect-local-servers" },
-  { label: "LM Studio", url: "https://lmstudio.ai/docs/app/mcp" },
-  { label: "Jan", url: "https://jan.ai/docs/desktop/mcp" },
-];
+// The MCP bundle of the MCP server, for Claude Desktop, on every system
+export const MCP_SERVER_BUNDLE = `${RELEASES_URL}/latest/download/corpus-query-tool-mcp.mcpb`;
+
+// The MCP bundle that embeds the demo corpus
+export function getDemoBundle(id: string): string {
+  return `${RELEASES_URL}/download/preview/${id}-mcp.mcpb`;
+}
+
+// How to add a local MCP server, in AI apps that do not take MCP bundles
+export const MCP_GUIDES: Record<string, string> = {
+  "LM Studio": "https://lmstudio.ai/docs/app/mcp",
+  Jan: "https://jan.ai/docs/desktop/mcp",
+};
