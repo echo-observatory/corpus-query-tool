@@ -1,6 +1,6 @@
 // The main script of the Mode A binary, a Node single executable that embeds
 // its release. Not an entry point of the package: Vite bundles it alone.
-import { getAssetKeys, getRawAsset, isSea } from "node:sea";
+import { getRawAsset, isSea } from "node:sea";
 import { parseArgs } from "node:util";
 
 import { extractRelease, getCacheFolder } from "./cache";
@@ -20,8 +20,17 @@ async function main(): Promise<void> {
     },
   });
 
-  // Its embedded files are the release, keyed by their path.
-  const files = { paths: getAssetKeys(), read: (path: string) => new Uint8Array(getRawAsset(path)) };
+  // Its embedded files are the release, keyed by their path. They are
+  // already in memory: each one is a stream of one chunk.
+  const files = {
+    open: async (path: string) =>
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(getRawAsset(path)));
+          controller.close();
+        },
+      }),
+  };
   const folder = await extractRelease(files, getCacheFolder());
   const release = await loadRelease(folder, requireEngine(folder));
   await startServer({ release, publicUrl: values["public-url"] });
