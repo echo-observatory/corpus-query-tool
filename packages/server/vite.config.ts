@@ -1,12 +1,14 @@
 import { defineConfig } from "vite";
 
-// mode-a.cjs: the main script of the Mode A binary. A Node single executable
-// only loads built-in modules, so all libraries are bundled in.
+// The main scripts of the binaries, one build each: `vite build --ssr
+// src/modeA.ts` gives modeA.cjs. A Node single executable only loads built-in
+// modules, so each script bundles all libraries, with no shared chunk.
 export default defineConfig({
   build: {
     outDir: "build",
-    ssr: "src/modeA.ts",
-    rollupOptions: { output: { format: "cjs", entryFileNames: "mode-a.cjs" } },
+    // Both builds write into it.
+    emptyOutDir: false,
+    rollupOptions: { output: { format: "cjs", entryFileNames: "[name].cjs" } },
   },
   ssr: { noExternal: true },
 });

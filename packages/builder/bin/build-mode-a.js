@@ -12,7 +12,7 @@ if (args.length !== 2) {
 }
 
 // The main script of the binary, built by "npm run build-server"
-const main = join(dirname(require.resolve("@corpus-query-tool/server/package.json")), "build", "mode-a.cjs");
+const main = join(dirname(require.resolve("@corpus-query-tool/server/package.json")), "build", "modeA.cjs");
 
 const [release, output] = args;
 buildModeA({ release, main, output }).then(

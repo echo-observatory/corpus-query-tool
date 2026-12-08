@@ -61,7 +61,7 @@ npm install           # also runs "preconstruct dev", to link packages to their
 npm run dev           # runs the MCP server and the GUI in dev mode (see below)
 npm run build-engine  # builds engine.js, the engine that releases ship
 npm run build-gui     # builds the GUI that releases ship
-npm run build-server  # builds the main script of the Mode A binary
+npm run build-server  # builds the main scripts of the Mode A and Mode B binaries
 npm run build-example # builds the example corpus again, into .dev/release
 npm run inspect       # opens MCP Inspector on the dev MCP server
 npm start             # runs the GUI in dev mode

@@ -14,7 +14,7 @@
     "/dev"
   ],
   "scripts": {
-    "build": "vite build"
+    "build": "vite build --ssr src/modeA.ts && vite build --ssr src/modeB.ts"
   },
   "preconstruct": {
     "entrypoints": [
