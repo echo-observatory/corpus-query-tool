@@ -1,5 +1,6 @@
 import { MANIFEST_PATH, type Manifest, type PublicGui } from "@corpus-query-tool/engine-api";
 
+import { folderUrl } from "./download";
 import type { LoadedRelease } from "./index";
 
 // Waits no longer at start: the AI app waits for the server.
@@ -11,8 +12,7 @@ const TIMEOUT = 3000;
  * results only get local links.
  */
 export async function checkPublicUrl(publicUrl: string, release: LoadedRelease): Promise<PublicGui | undefined> {
-  // The URL of a folder: the manifest is in it.
-  const url = publicUrl.endsWith("/") ? publicUrl : `${publicUrl}/`;
+  const url = folderUrl(publicUrl);
   const hash = release.manifest.release_hash;
 
   let manifest: Manifest;

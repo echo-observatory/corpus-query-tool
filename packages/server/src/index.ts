@@ -7,6 +7,7 @@ import { checkPublicUrl } from "./public";
 import { startWebServer } from "./web";
 
 export { type ReleaseFiles, extractRelease, getCacheFolder } from "./cache";
+export { getPinnedRelease } from "./download";
 export { type CreateEngine, loadRelease, requireEngine } from "./release";
 
 // A release, ready to serve: from Mode A's embedded folder, or Mode B's cache.

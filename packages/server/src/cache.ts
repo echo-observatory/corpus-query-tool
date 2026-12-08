@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
-import { mkdir, open, readFile, rename, rm } from "node:fs/promises";
+import { mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, normalize } from "node:path";
 
 import { MANIFEST_PATH, type Manifest, getReleaseHash } from "@corpus-query-tool/engine-api";
+import { version as engineApiVersion } from "@corpus-query-tool/engine-api/package.json";
 
 // The files of a release, from where they come: embedded in a binary, or
 // downloaded. Each one is read as a stream, as it comes.
@@ -46,10 +47,20 @@ async function writeStream(stream: ReadableStream<Uint8Array>, file: string): Pr
   return hash.digest("hex");
 }
 
-// Reads the manifest of a release, and checks its hash: it names the folder
-// of the release in the cache.
-async function readManifest(files: ReleaseFiles): Promise<Manifest> {
-  const manifest = (await new Response(await files.open(MANIFEST_PATH)).json()) as Manifest;
+// The major version of the engine API, as a number
+function majorOf(version: string): number {
+  return Number(version.split(".")[0]);
+}
+
+// Checks a manifest: its hash names the folder of the release in the cache,
+// and this program must know its engine API.
+async function checkManifest(manifest: Manifest): Promise<void> {
+  if (majorOf(manifest.engine_api_version) > majorOf(engineApiVersion)) {
+    throw new Error(
+      `This release needs a newer version of this program (engine API ${manifest.engine_api_version}, ` +
+        `this program knows ${engineApiVersion}). Update it.`,
+    );
+  }
   if ((await getReleaseHash(manifest.files)) !== manifest.release_hash) {
     throw new Error("The manifest of the release is corrupted: its release hash does not match its files.");
   }
@@ -58,7 +69,6 @@ async function readManifest(files: ReleaseFiles): Promise<Manifest> {
       throw new Error(`The release has a file out of its folder: "${path}".`);
     }
   }
-  return manifest;
 }
 
 /**
@@ -67,7 +77,10 @@ async function readManifest(files: ReleaseFiles): Promise<Manifest> {
  * is written. Returns the folder of the release.
  */
 export async function extractRelease(files: ReleaseFiles, cache: string): Promise<string> {
-  const manifest = await readManifest(files);
+  // Read once: the manifest that is checked is the one that is written.
+  const manifestText = await new Response(await files.open(MANIFEST_PATH)).text();
+  const manifest = JSON.parse(manifestText) as Manifest;
+  await checkManifest(manifest);
   const folder = join(cache, "releases", manifest.release_hash);
   if (await hasManifest(folder)) return folder;
 
@@ -82,7 +95,7 @@ export async function extractRelease(files: ReleaseFiles, cache: string): Promis
       }
     }
     // Last: a folder with a manifest is a complete release.
-    await writeStream(await files.open(MANIFEST_PATH), join(temp, MANIFEST_PATH));
+    await writeFile(join(temp, MANIFEST_PATH), manifestText);
   } catch (error) {
     await rm(temp, { recursive: true, force: true });
     throw error;
