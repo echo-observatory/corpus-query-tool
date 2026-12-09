@@ -127,6 +127,17 @@ $map-frame-border: 1px dashed $gray-500;
   font-size: $font-size-sm;
   line-height: 1.25;
 
+  // On narrow pages, docked at the bottom of the map: it scrolls when open.
+  @include media-breakpoint-down(md) {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 60%;
+    overflow-y: auto;
+    border-width: 1px 0 0;
+  }
+
   ul {
     display: grid;
     grid-template-columns: 2rem 1fr;
@@ -172,5 +183,85 @@ dialog.modal {
 
   &::backdrop {
     background: rgba($black, $modal-backdrop-opacity);
+  }
+}
+
+// A row atop a panel or a list, with the same padding as everything else:
+// one spacer, on all sides.
+.bar {
+  display: flex;
+  align-items: center;
+  gap: $spacer * 0.5;
+  padding: $spacer;
+  border-bottom: var(--bs-border-width) solid var(--bs-border-color);
+  // As high as with a small button, and its own border: bars side by side line
+  // up, whatever they hold.
+  height: calc(
+    #{$spacer * 2} + #{$btn-font-size-sm * $btn-line-height} + #{$btn-padding-y-sm * 2} + #{$border-width * 3}
+  );
+}
+
+// The second level of the header: the tool, under the corpus.
+.tool-band {
+  background: $gray-800;
+
+  .nav-link {
+    padding-block: $spacer;
+  }
+}
+
+// The filters need no more: the result takes the rest of the width (see Root.tsx).
+.query-panel {
+  width: 26rem;
+}
+
+// Says that a form has values that are not applied yet (see QueryForm.tsx and Root.tsx).
+.dirty-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: currentColor;
+  vertical-align: middle;
+}
+
+// Two columns, not too far apart (see HomePage.tsx).
+.home-page {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+// Columns of the same width, whatever they hold
+.home-column {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+// Alone on narrow pages: centered, with short lines.
+.home-intro {
+  @include media-breakpoint-down(lg) {
+    max-width: 600px;
+    margin-inline: auto;
+  }
+}
+
+// Claims scrolling by, that fade at both ends (see HomePage.tsx).
+.home-claims {
+  height: 28rem;
+  overflow-y: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent);
+}
+
+// Centered on the title text, which the logo is a bit taller than.
+.app-logo {
+  margin-inline-end: $spacer * 0.5;
+  vertical-align: -0.3em;
+}
+
+// On narrow pages, the links of the header only show their icons.
+@include media-breakpoint-down(md) {
+  .app-header .modal-link-label {
+    display: none;
   }
 }

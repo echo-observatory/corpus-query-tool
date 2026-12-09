@@ -1,14 +1,15 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { type ToolName, type ToolResponse, isResultOf } from "@corpus-query-tool/engine";
 import type { Query } from "@corpus-query-tool/engine-api";
 
 import type { Release } from "../../lib/app/engine";
 import { type Highlight, useHighlightedClaims } from "../../lib/input/highlight";
-import { DEFAULT_STEPS, type MapStep, STEPS, type Step } from "../../lib/output/steps";
+import { DEFAULT_STEPS, type MapStep, STEPS, STEP_SUMMARIES, type Step } from "../../lib/output/steps";
 import { TOOL_VIEWS } from "../../tools";
 import { MapLegend } from "../../tools/map_claims/views/MapLegend";
 import type { ToolView } from "../../tools/tool";
+import { AgentButton } from "./AgentButton";
 import { VerbatimView } from "./VerbatimView";
 
 interface ViewProps {
@@ -26,7 +27,12 @@ export function ViewPanel({
   response,
   highlight,
   onQueryChange,
-}: ViewProps & { highlight: Highlight | null }) {
+  actions,
+}: ViewProps & {
+  highlight: Highlight | null;
+  // Shown last, e.g. to go to the filters
+  actions?: ReactNode;
+}) {
   const highlighted = useHighlightedClaims(release.engine, highlight);
   const [chosenStep, setStep] = useState<Step>("claims");
 
@@ -36,19 +42,27 @@ export function ViewPanel({
 
   return (
     <>
-      <div className="p-3 border-bottom">
-        <div className="btn-group btn-group-sm" role="group" aria-label="Output step">
+      <div className="bar">
+        {/* Narrow pages need the room for the steps. */}
+        <span className="d-none d-md-inline small text-body-secondary">View:</span>
+        <div className="btn-group btn-group-sm" role="group" aria-label="View">
           {steps.map((name) => (
             <button
               key={name}
               type="button"
               className={`btn btn-outline-primary ${name === step ? "active" : ""}`}
               aria-pressed={name === step}
+              title={STEP_SUMMARIES[name]}
               onClick={() => setStep(name)}
             >
               {STEPS[name]}
             </button>
           ))}
+        </div>
+        <div className="d-flex gap-2 ms-auto">
+          {/* The query as the engine ran it: an agent gets the same result. */}
+          {response.ok && <AgentButton query={response.query} />}
+          {actions}
         </div>
       </div>
 

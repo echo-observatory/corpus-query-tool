@@ -6,12 +6,15 @@ import { type Query, decodeLink, encodeLink } from "@corpus-query-tool/engine-ap
 import { IS_DEMO } from "../lib/app/demo";
 import { type Release, loadRelease } from "../lib/app/engine";
 import { useHash } from "../lib/app/useHash";
+import { useNarrow } from "../lib/app/useNarrow";
+import { countFilters } from "../lib/input/filters";
 import type { Highlight } from "../lib/input/highlight";
 import { loadLabelFont } from "../tools/map_claims/lib/labels";
-import { AppNav } from "./app/AppNav";
-import { CorpusIntro } from "./app/CorpusIntro";
+import { AppHeader } from "./app/AppHeader";
 import { DemoBanner } from "./app/DemoBanner";
-import { ToolPanel } from "./input/ToolPanel";
+import { HomePage } from "./app/HomePage";
+import { QueryForm } from "./input/QueryForm";
+import { ToolNav } from "./input/ToolNav";
 import { ViewPanel } from "./output/ViewPanel";
 
 export function Root() {
@@ -41,6 +44,11 @@ export function Root() {
   const engine = release?.engine;
 
   const link = useMemo(() => decodeLink(hash), [hash]);
+  const narrow = useNarrow();
+  // On narrow pages, the filters show instead of the result while edited.
+  const [editing, setEditing] = useState(false);
+  // Whether the form has values that are not applied yet
+  const [formDirty, setFormDirty] = useState(false);
   // A public link from another release: its query could give another result
   // here.
   const otherRelease =
@@ -95,32 +103,90 @@ export function Root() {
     );
   }
 
-  return (
-    <main className="d-flex vh-100">
-      <section className="w-50 border-end overflow-auto">
+  // The home page has none of the bars of the tools.
+  if (!link) {
+    return (
+      <div className="d-flex flex-column vh-100">
         {IS_DEMO && <DemoBanner />}
-        <AppNav />
-        <CorpusIntro
-          id={release.manifest.corpus.id}
-          title={release.manifest.corpus.name}
-          description={release.description}
-          local={release.local}
+        <HomePage release={release} />
+      </div>
+    );
+  }
+
+  // The canonical query shows the defaults. An invalid query is shown as
+  // given, to be fixed.
+  const canonicalQuery = response?.ok ? response.query : null;
+  // On narrow pages, the result and the filters lead to each other, with a
+  // button at the same place.
+  const resultButton = narrow && (
+    <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setEditing(false)}>
+      Result
+    </button>
+  );
+  const filtersPanel = (
+    <QueryForm
+      engine={engine}
+      clusterColors={release.clusterColors}
+      onHighlight={setHighlight}
+      query={canonicalQuery ?? link.query}
+      onSubmit={() => setEditing(false)}
+      onDirtyChange={setFormDirty}
+      actions={resultButton}
+    />
+  );
+  const filtersButton = narrow && (
+    <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setEditing(true)}>
+      Filters ({countFilters(canonicalQuery ?? link.query)})
+      {formDirty && (
+        <>
+          <span className="dirty-dot ms-1" />
+          <span className="visually-hidden">, changes not applied</span>
+        </>
+      )}
+    </button>
+  );
+  const resultPanel = (
+    <section className="flex-grow-1 d-flex flex-column overflow-hidden bg-white">
+      {response ? (
+        <ViewPanel
+          release={release}
+          response={response}
+          highlight={highlight}
+          onQueryChange={changeQuery}
+          actions={filtersButton}
         />
-        <ToolPanel
-          engine={engine}
-          clusterColors={release.clusterColors}
-          onHighlight={setHighlight}
-          query={link && link.query}
-          canonicalQuery={link && response?.ok ? response.query : null}
-        />
-      </section>
-      <section className="w-50 d-flex flex-column bg-white">
-        {link && response ? (
-          <ViewPanel release={release} response={response} highlight={highlight} onQueryChange={changeQuery} />
-        ) : (
-          <p className="p-3">Choose a tool to see its result here.</p>
-        )}
-      </section>
-    </main>
+      ) : (
+        <p className="p-3">Running the query...</p>
+      )}
+    </section>
+  );
+
+  let body;
+  if (!narrow) {
+    body = (
+      <main className="d-flex flex-grow-1 overflow-hidden">
+        <section className="query-panel flex-shrink-0 border-end overflow-auto">{filtersPanel}</section>
+        {resultPanel}
+      </main>
+    );
+  } else {
+    // One panel at a time. The filters stay mounted, to keep their values
+    // while hidden. The map does not: sigma needs a container with a size.
+    body = (
+      <main className="d-flex flex-column flex-grow-1 overflow-hidden">
+        <section className={`flex-grow-1 overflow-auto${editing ? "" : " d-none"}`}>{filtersPanel}</section>
+        {!editing && resultPanel}
+      </main>
+    );
+  }
+
+  return (
+    <div className="d-flex flex-column vh-100">
+      {IS_DEMO && <DemoBanner />}
+      <AppHeader id={release.manifest.corpus.id} title={release.manifest.corpus.name} local={release.local}>
+        <ToolNav engine={engine} query={link.query} />
+      </AppHeader>
+      {body}
+    </div>
   );
 }

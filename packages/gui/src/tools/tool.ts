@@ -20,6 +20,9 @@ export interface ToolViewProps<N extends ToolName> {
  * How the GUI shows the results of the tool N.
  */
 export interface ToolView<N extends ToolName> {
+  // For humans: the descriptions of the engine are for agents.
+  title: string;
+  summary: string;
   // The steps of the output, from what users see to what agents get
   steps: Step[];
   View: ComponentType<ToolViewProps<N>>;

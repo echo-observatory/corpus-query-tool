@@ -1,17 +1,20 @@
-import type { FormEvent } from "react";
+import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { PiFunnel, PiX } from "react-icons/pi";
 
 import type { ReleaseEngine } from "@corpus-query-tool/engine";
 import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
+import { countFilters, sameParams } from "../../lib/input/filters";
 import type { OnHighlight } from "../../lib/input/highlight";
 import { ClearableInput } from "../widgets/ClearableInput";
 import { ActorSelect } from "./ActorSelect";
 import { ClusterSelect } from "./ClusterSelect";
+import { ZoneField } from "./ZoneField";
 
 // The params that the form edits as plain text fields.
-const TEXT_FIELDS = ["text", "from", "to", "sort"];
-// The params that the form edits with react-select, one field per value
-const LIST_FIELDS = ["actor", "cluster"];
+const TEXT_FIELDS = ["text", "from", "to"];
+// The params that the form edits as lists, one field per value
+const LIST_FIELDS = ["actor", "zone", "cluster"];
 
 // The value of a param, as a text field shows it.
 function fieldValue(query: Query, name: string): string {
@@ -20,137 +23,204 @@ function fieldValue(query: Query, name: string): string {
   return String(value);
 }
 
+// The params of the query, with the values of the form. The others stay: those
+// of the tool, that its result sets, such as the sort or the viewport.
+function readParams(form: HTMLFormElement, query: Query): Query["params"] {
+  const data = new FormData(form);
+  const params: Query["params"] = { ...query.params };
+  for (const name of TEXT_FIELDS) {
+    const value = data.get(name);
+    if (typeof value === "string" && value !== "") {
+      params[name] = value;
+    } else {
+      delete params[name];
+    }
+  }
+  // react-select sends an empty value when nothing is selected.
+  for (const name of LIST_FIELDS) {
+    const values = data.getAll(name).filter((value) => value !== "");
+    if (values.length > 0) {
+      params[name] = values.map(String);
+    } else {
+      delete params[name];
+    }
+  }
+  return params;
+}
+
 /**
- * Edits the query. Submitting it opens the new query, as a new entry of the
- * browser history.
+ * Edits the filters of the query, under a bar as the result has: they are the
+ * same for all tools. Submitting it opens the new query, as a new entry of the
+ * browser history. Its buttons stay in the bar, whatever the size of the
+ * fields, and say when values are not applied yet.
  */
 export function QueryForm({
   engine,
   clusterColors,
   onHighlight,
   query,
+  onSubmit,
+  onDirtyChange,
+  actions,
 }: {
   engine: ReleaseEngine;
   clusterColors: Map<number, string>;
   onHighlight: OnHighlight;
   query: Query;
+  onSubmit: () => void;
+  // Called when the form gets or loses values that are not applied
+  onDirtyChange: (dirty: boolean) => void;
+  // Shown last in the bar, e.g. to go back to the result
+  actions?: ReactNode;
 }) {
   // Only the params that the tool has in this corpus: a corpus without dates
-  // has no date filters, nor sort.
-  const definition = engine.describe().find(({ name }) => name === query.tool);
-  const properties = (definition?.inputSchema.properties ?? {}) as Record<string, unknown>;
+  // has no date filters.
+  const properties = useMemo(() => {
+    const definition = engine.describe().find(({ name }) => name === query.tool);
+    return (definition?.inputSchema.properties ?? {}) as Record<string, { default?: unknown }>;
+  }, [engine, query.tool]);
+  const defaults = useMemo(
+    () => Object.fromEntries(Object.entries(properties).map(([name, { default: value }]) => [name, value])),
+    [properties],
+  );
   const hasDates = "from" in properties;
-  const hasSort = "sort" in properties;
+
+  // Clearing empties the fields, without applying: the fields show this query
+  // instead, until the query changes.
+  const [clearedFor, setClearedFor] = useState<Query | null>(null);
+  const shown = useMemo(() => {
+    if (clearedFor !== query) return query;
+    const params: Query["params"] = { ...query.params };
+    for (const name of [...TEXT_FIELDS, ...LIST_FIELDS]) delete params[name];
+    return { tool: query.tool, params };
+  }, [clearedFor, query]);
+  const zones = shown.params.zone;
+
+  const form = useRef<HTMLFormElement>(null);
+  // Fields change without events (react-select, clear buttons): they count
+  // their edits, and the form is read once they are rendered.
+  const [edits, setEdits] = useState(0);
+  const onEdit = () => setEdits((count) => count + 1);
+  // Remounts the fields, to drop their values.
+  const [clears, setClears] = useState(0);
+  const [dirty, setDirty] = useState(false);
+  const [filled, setFilled] = useState(false);
+
+  useEffect(() => {
+    if (!form.current) return;
+    const params = readParams(form.current, query);
+    setDirty(!sameParams(params, query.params, defaults));
+    setFilled(countFilters({ tool: query.tool, params }) > 0);
+  }, [edits, clears, shown, query, defaults]);
+
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
-
-    const params: Query["params"] = { ...query.params };
-    for (const name of TEXT_FIELDS) {
-      const value = data.get(name);
-      if (typeof value === "string" && value !== "") {
-        params[name] = value;
-      } else {
-        delete params[name];
-      }
-    }
-    // react-select sends an empty value when nothing is selected.
-    for (const name of LIST_FIELDS) {
-      const values = data.getAll(name).filter((value) => value !== "");
-      if (values.length > 0) {
-        params[name] = values.map(String);
-      } else {
-        delete params[name];
-      }
-    }
-
+    const params = readParams(event.currentTarget, query);
     // New filters show their first page.
     delete params.offset;
-
     window.location.hash = encodeLink({ query: { tool: query.tool, params } });
+    onSubmit();
   }
 
-  // Opens the query without the params of the form. The others stay, e.g.
-  // the viewport of the map.
-  function reset() {
-    const params: Query["params"] = { ...query.params };
-    for (const name of [...TEXT_FIELDS, ...LIST_FIELDS, "offset"]) delete params[name];
-    window.location.hash = encodeLink({ query: { tool: query.tool, params } });
+  function clear() {
+    setClearedFor(query);
+    setClears((count) => count + 1);
   }
 
   return (
-    // The key resets the fields when the query changes, e.g. from the map.
-    <form key={encodeLink({ query })} className="mb-4" onSubmit={submit}>
-      <div className="mb-3">
-        <label htmlFor="filter-text" className="form-label">
-          Text
-        </label>
-        <ClearableInput id="filter-text" name="text" defaultValue={fieldValue(query, "text")} />
+    <form ref={form} onSubmit={submit} onChange={onEdit}>
+      <div className="bar">
+        <strong className="flex-grow-1">Filters</strong>
+        <button
+          type="button"
+          className="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
+          title="Empty the fields, without applying"
+          aria-label="Clear"
+          disabled={!filled}
+          onClick={clear}
+        >
+          <PiX />
+          {/* Narrow pages need the room for the other buttons. */}
+          <span className="d-none d-md-inline">Clear</span>
+        </button>
+        <button type="submit" className="btn btn-sm btn-primary d-flex align-items-center gap-1" disabled={!dirty}>
+          <PiFunnel />
+          Apply filters
+          {dirty && (
+            <>
+              <span className="dirty-dot" />
+              <span className="visually-hidden">, changes not applied</span>
+            </>
+          )}
+        </button>
+        {actions}
       </div>
-
-      <div className="mb-3">
-        <label htmlFor="filter-actor" className="form-label">
-          Actors
-        </label>
-        <ActorSelect engine={engine} onHighlight={onHighlight} query={query} />
-      </div>
-
-      <div className="mb-3">
-        <label htmlFor="filter-cluster" className="form-label">
-          Clusters
-        </label>
-        <ClusterSelect engine={engine} clusterColors={clusterColors} onHighlight={onHighlight} query={query} />
-      </div>
-
-      {hasDates && (
-        <div className="row mb-3">
-          <div className="col">
-            <label htmlFor="filter-from" className="form-label">
-              From
-            </label>
-            <input
-              id="filter-from"
-              name="from"
-              type="date"
-              className="form-control"
-              defaultValue={fieldValue(query, "from")}
-            />
-          </div>
-          <div className="col">
-            <label htmlFor="filter-to" className="form-label">
-              To
-            </label>
-            <input
-              id="filter-to"
-              name="to"
-              type="date"
-              className="form-control"
-              defaultValue={fieldValue(query, "to")}
-            />
-          </div>
-        </div>
-      )}
-
-      {hasSort && (
-        <div className="mb-3">
-          <label htmlFor="param-sort" className="form-label">
-            Sort
+      {/* The key resets the fields when the query changes, e.g. from the map. */}
+      <div className="d-flex flex-column gap-3 p-3" key={`${encodeLink({ query: shown })} ${clears}`}>
+        <div>
+          <label htmlFor="filter-text" className="form-label">
+            Text
           </label>
-          <select id="param-sort" name="sort" className="form-select" defaultValue={fieldValue(query, "sort")}>
-            <option value="-date">Newest first</option>
-            <option value="date">Oldest first</option>
-          </select>
+          <ClearableInput id="filter-text" name="text" defaultValue={fieldValue(shown, "text")} onClear={onEdit} />
         </div>
-      )}
 
-      <div className="d-flex gap-2">
-        <button type="button" className="btn btn-outline-secondary" onClick={reset}>
-          Reset
-        </button>
-        <button type="submit" className="btn btn-primary">
-          Apply
-        </button>
+        <div>
+          <label htmlFor="filter-actor" className="form-label">
+            Actors
+          </label>
+          <ActorSelect engine={engine} onHighlight={onHighlight} query={shown} onChange={onEdit} />
+        </div>
+
+        <div>
+          <label htmlFor="filter-cluster" className="form-label">
+            Clusters
+          </label>
+          <ClusterSelect
+            engine={engine}
+            clusterColors={clusterColors}
+            onHighlight={onHighlight}
+            query={shown}
+            onChange={onEdit}
+          />
+        </div>
+
+        {/* Only agents set zones: the form can only remove them. */}
+        <div>
+          <span className="form-label d-block">Zones</span>
+          <ZoneField zones={Array.isArray(zones) ? zones.map(String) : []} onChange={onEdit} />
+        </div>
+
+        {hasDates && (
+          <div className="row">
+            <div className="col">
+              <label htmlFor="filter-from" className="form-label">
+                From
+              </label>
+              <input
+                id="filter-from"
+                name="from"
+                type="date"
+                className="form-control"
+                defaultValue={fieldValue(shown, "from")}
+              />
+            </div>
+            <div className="col">
+              <label htmlFor="filter-to" className="form-label">
+                To
+              </label>
+              <input
+                id="filter-to"
+                name="to"
+                type="date"
+                className="form-control"
+                defaultValue={fieldValue(shown, "to")}
+              />
+            </div>
+          </div>
+        )}
       </div>
     </form>
   );

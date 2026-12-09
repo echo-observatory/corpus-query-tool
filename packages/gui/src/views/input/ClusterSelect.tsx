@@ -47,11 +47,14 @@ export function ClusterSelect({
   clusterColors,
   onHighlight,
   query,
+  onChange,
 }: {
   engine: ReleaseEngine;
   clusterColors: Map<number, string>;
   onHighlight: OnHighlight;
   query: Query;
+  // react-select sends no change event.
+  onChange: () => void;
 }) {
   const clusters = query.params.cluster;
   const [value, setValue] = useState<readonly ClusterOption[]>(() =>
@@ -88,6 +91,7 @@ export function ClusterSelect({
   function add(cluster: number) {
     if (value.some((option) => option.value === String(cluster))) return;
     setValue([...value, toOption(cluster, clusterColors)]);
+    onChange();
   }
 
   return (
@@ -100,7 +104,10 @@ export function ClusterSelect({
         isClearable
         options={options.all}
         value={value}
-        onChange={setValue}
+        onChange={(options) => {
+          setValue(options);
+          onChange();
+        }}
         // Selected clusters show their claims while the mouse is over them.
         formatOptionLabel={(option, { context }) =>
           context === "value" ? (

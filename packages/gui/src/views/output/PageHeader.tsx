@@ -9,13 +9,15 @@ interface PageParams {
 }
 
 /**
- * Says which items of a list a page shows, with links to the pages around it.
+ * Says which items of a list a page shows, with links to the pages around it,
+ * after the controls of the list, if any (children).
  */
 export function PageHeader({
   query,
   items,
   count,
   total,
+  children,
 }: {
   query: { tool: string; params: Query["params"] & PageParams };
   // What the list holds, e.g. "claims"
@@ -23,16 +25,18 @@ export function PageHeader({
   // The number of items in the page
   count: number;
   total: number;
+  children?: ReactNode;
 }) {
   const { offset, limit } = query.params;
   const end = offset + count;
   const label = items.charAt(0).toUpperCase() + items.slice(1);
 
   return (
-    <div className="d-flex align-items-center px-3 py-2 border-bottom">
+    <div className="bar">
       <span className="flex-grow-1">
         {count > 0 ? `${label} ${offset + 1} to ${end}, of ${total}` : `0 of ${total} ${items}`}
       </span>
+      {children}
       <PageLink label={`Previous ${items}`} query={query} offset={offset > 0 ? Math.max(0, offset - limit) : null}>
         <PiCaretLeft size={16} />
       </PageLink>

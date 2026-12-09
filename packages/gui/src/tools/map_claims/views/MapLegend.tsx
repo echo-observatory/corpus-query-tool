@@ -5,6 +5,7 @@ import { getViewportLevel, parseViewport } from "@corpus-query-tool/engine";
 
 import { NO_CLUSTER_COLOR, OTHER_CLUSTERS_COLOR, UNSELECTED_COLOR } from "../../../lib/app/clusterColors";
 import type { MapResponse, Release } from "../../../lib/app/engine";
+import { useNarrow } from "../../../lib/app/useNarrow";
 import { MAP_STEPS, STEPS, type Step } from "../../../lib/output/steps";
 import { Disc } from "../../../views/widgets/Disc";
 import {
@@ -54,7 +55,9 @@ export function MapLegend({
   step: Step;
   onStepChange: (step: Step) => void;
 }) {
-  const [isOpen, setIsOpen] = useState(true);
+  // On narrow pages, the map has little room: the legend starts closed.
+  const narrow = useNarrow();
+  const [isOpen, setIsOpen] = useState(!narrow);
 
   const hasUnselected = selection.length < engine.map.points.size;
   const level = getViewportLevel(engine.map, parseViewport(query.params.viewport));
@@ -63,10 +66,27 @@ export function MapLegend({
   const previous = MAP_STEPS[index - 1];
   const next = MAP_STEPS[index + 1];
 
+  const stepButtons = (
+    <>
+      {previous && (
+        <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => onStepChange(previous)}>
+          <PiCaretLeft /> {STEPS[previous]}
+        </button>
+      )}
+      {next && (
+        <button type="button" className="btn btn-sm btn-outline-primary ms-auto" onClick={() => onStepChange(next)}>
+          {STEPS[next]} <PiCaretRight />
+        </button>
+      )}
+    </>
+  );
+
   return (
     <div className="map-legend">
-      <div className="d-flex align-items-center">
+      <div className="d-flex align-items-center gap-2">
         <strong className="flex-grow-1">{STEPS[step]}</strong>
+        {/* Closed, the legend is one line. */}
+        {!isOpen && stepButtons}
         <button
           type="button"
           className="btn btn-sm btn-ghost lh-1 p-1"
@@ -87,21 +107,9 @@ export function MapLegend({
           {step === "zones" && <ZoneItems />}
           {step === "graph" && <GraphItems colors={clusterColors} />}
           {(step === "zones" || step === "graph") && <LevelItem level={level} levelCount={zoneShapes.length} />}
+          <div className="d-flex justify-content-between mt-2">{stepButtons}</div>
         </>
       )}
-
-      <div className="d-flex justify-content-between mt-2">
-        {previous && (
-          <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => onStepChange(previous)}>
-            <PiCaretLeft /> {STEPS[previous]}
-          </button>
-        )}
-        {next && (
-          <button type="button" className="btn btn-sm btn-outline-primary ms-auto" onClick={() => onStepChange(next)}>
-            {STEPS[next]} <PiCaretRight />
-          </button>
-        )}
-      </div>
     </div>
   );
 }

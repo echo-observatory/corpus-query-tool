@@ -1,10 +1,11 @@
 import type { ToolParams, ToolResult } from "@corpus-query-tool/engine";
+import { encodeLink } from "@corpus-query-tool/engine-api";
 
 import { PageHeader } from "../../views/output/PageHeader";
-import { formatDates } from "./dates";
+import { ClaimItem } from "./ClaimItem";
 
 /**
- * One page of claims, with links to the pages around it.
+ * One page of claims, with its sort and links to the pages around it.
  */
 export function ClaimList({
   params,
@@ -20,22 +21,28 @@ export function ClaimList({
 
   return (
     <div className="h-100 d-flex flex-column">
-      <PageHeader query={{ tool: "search_claims", params }} items="claims" count={claims.length} total={total} />
+      <PageHeader query={{ tool: "search_claims", params }} items="claims" count={claims.length} total={total}>
+        {/* A corpus without dates has no sort. Like pages, it applies at once. */}
+        {params.sort && (
+          <select
+            className="form-select form-select-sm w-auto"
+            aria-label="Sort"
+            value={params.sort}
+            onChange={(event) => {
+              const sorted = { ...params, sort: event.target.value, offset: 0 };
+              window.location.hash = encodeLink({ query: { tool: "search_claims", params: sorted } });
+            }}
+          >
+            <option value="-date">Newest first</option>
+            <option value="date">Oldest first</option>
+          </select>
+        )}
+      </PageHeader>
 
       {/* The key makes each page start at its top, instead of keeping the scroll. */}
       <ol key={JSON.stringify(params)} className="list-unstyled flex-grow-1 overflow-auto m-0">
-        {claims.map(({ id, actor, text, from, to }) => (
-          <li key={id} className={`p-3 border-bottom ${highlighted?.has(id) ? "bg-primary-subtle" : ""}`}>
-            <div className="d-flex gap-3 small text-secondary mb-1">
-              <span className="flex-grow-1">
-                <strong className="text-body">{actor.name}</strong>
-                {actor.kind && `, ${actor.kind}`}
-              </span>
-              <span className="text-nowrap">{formatDates(from, to)}</span>
-              <span className="text-nowrap font-monospace">{id}</span>
-            </div>
-            {text}
-          </li>
+        {claims.map((claim) => (
+          <ClaimItem key={claim.id} claim={claim} className={highlighted?.has(claim.id) ? "bg-primary-subtle" : ""} />
         ))}
       </ol>
     </div>

@@ -3,6 +3,8 @@ import type { ToolView } from "../tool";
 import { MapView } from "./views/MapView";
 
 export const mapClaims: ToolView<"map_claims"> = {
+  title: "Map claims",
+  summary: "Shows where the claims that match the filters are on the map of meanings.",
   steps: MAP_STEPS,
   View: ({ release, response, step, highlighted, onQueryChange }) => {
     const { tool, params } = response.query;

@@ -29,10 +29,13 @@ export function ActorSelect({
   engine,
   onHighlight,
   query,
+  onChange,
 }: {
   engine: ReleaseEngine;
   onHighlight: OnHighlight;
   query: Query;
+  // react-select sends no change event.
+  onChange: () => void;
 }) {
   const actorNames = useMemo(() => {
     const names = new Map<string, string>();
@@ -67,6 +70,7 @@ export function ActorSelect({
       defaultOptions
       loadOptions={loadOptions}
       defaultValue={defaultValue}
+      onChange={onChange}
       placeholder="Any actor"
       // Selected actors show their claims while the mouse is over them.
       formatOptionLabel={({ value, label }, { context }) =>
