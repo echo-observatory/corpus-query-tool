@@ -1,6 +1,6 @@
 {
   "name": "@corpus-query-tool/builder",
-  "version": "0.0.1-alpha.1",
+  "version": "0.0.1-alpha.2",
   "description": "Builds a release folder and Mode A binaries from a corpus snapshot",
   "main": "dist/corpus-query-tool-builder.cjs.js",
   "module": "dist/corpus-query-tool-builder.esm.js",
@@ -29,7 +29,7 @@
   "dependencies": {
     "@corpus-query-tool/engine": "^0.0.1-alpha.0",
     "@corpus-query-tool/engine-api": "^0.0.1-alpha.0",
-    "@corpus-query-tool/gui": "^0.0.1-alpha.1",
+    "@corpus-query-tool/gui": "^0.0.1-alpha.2",
     "@corpus-query-tool/map-graph": "^0.0.1-alpha.0",
     "@corpus-query-tool/server": "^0.0.1-alpha.1",
     "@std/csv": "npm:@jsr/std__csv@^1.0.6",
