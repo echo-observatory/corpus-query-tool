@@ -6,7 +6,7 @@ import { MAP_FILES, hostOf } from "../../__tests__/utils";
 import { createEngine, isResultOf } from "../../index";
 
 // claim-1 is made on one day, claim-2 over 14 months, claim-3 has no date.
-// Over 391 days, the corpus has too many days, but few enough weeks.
+// Over 391 days, the corpus has too many days, but few enough weeks: 57.
 const FILES = {
   ...MAP_FILES,
   "data/actors.csv": "id,name,kind\nactor-1,Alice,person\nactor-2,Bob,\n",
@@ -50,7 +50,17 @@ describe("claims_time_series", () => {
     const response = await run({});
     expect(response.ok && response.query).toEqual({
       tool: "claims_time_series",
-      params: { actor: [], zone: [], cluster: [], group_by: "cluster", top: 8, scale: "week" },
+      params: {
+        actor: [],
+        zone: [],
+        cluster: [],
+        group_by: "cluster",
+        top: 8,
+        hide: [],
+        total: true,
+        range: "2009-11-08,2010-12-03",
+        scale: "week",
+      },
     });
   });
 
@@ -58,6 +68,7 @@ describe("claims_time_series", () => {
     expect(await result({ group_by: "actor", scale: "month" })).toEqual({
       total: 3,
       undated: 1,
+      out_of_range: 0,
       bins: MONTHS,
       counts: [2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
       values: 2,
@@ -68,7 +79,30 @@ describe("claims_time_series", () => {
     });
   });
 
-  it("keeps the bins of the corpus with date filters", async () => {
+  it("counts over the range only, with a finer default scale", async () => {
+    const response = await run({ group_by: "actor", range: "2010-06-01,2010-06-30" });
+    if (!isResultOf(response, "claims_time_series")) throw new Error("Expected a claims_time_series result.");
+    expect(response.query.params.scale).toBe("day");
+
+    const { out_of_range, bins, counts, values, series } = response.result;
+    expect(out_of_range).toBe(1);
+    expect(bins).toHaveLength(30);
+    expect(bins[0]).toBe("2010-06-01");
+    expect(counts).toEqual(bins.map(() => 1));
+    expect(values).toBe(1);
+    expect(series.map(({ value }) => value)).toEqual(["actor-2"]);
+  });
+
+  it("leaves out the counts of hidden values, and of all claims if asked", async () => {
+    const { counts, series } = await result({ group_by: "actor", scale: "year", hide: "actor-2", total: "false" });
+    expect(counts).toBeUndefined();
+    expect(series).toEqual([
+      { value: "actor-1", name: "Alice", claims: 1, counts: [1, 0] },
+      { value: "actor-2", name: "Bob", claims: 1 },
+    ]);
+  });
+
+  it("keeps the bins of the range with date filters", async () => {
     const { bins, counts } = await result({ scale: "month", to: "2009-11-10" });
     expect(bins).toEqual(MONTHS);
     expect(counts).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
@@ -77,7 +111,7 @@ describe("claims_time_series", () => {
   it("groups by actor kind, cluster or zones of a level", async () => {
     const values = async (group_by: string) =>
       (await result({ group_by, scale: "year" })).series.map(({ value }) => value);
-    expect(await values("actor_kind")).toEqual([null, "person"]);
+    expect(await values("actor_kind")).toEqual(["none", "person"]);
     expect(await values("cluster")).toEqual([-1, 0]);
     expect(await values("zone_A")).toEqual(["A1"]);
     expect(await values("zone_B")).toEqual(["B1", "B2"]);
@@ -89,13 +123,16 @@ describe("claims_time_series", () => {
     expect(series.map(({ value }) => value)).toEqual(["actor-1"]);
   });
 
-  it("refuses scales with too many bins and unknown levels", async () => {
+  it("refuses scales with too many bins, unknown levels and bad ranges", async () => {
     expect(await run({ scale: "day" })).toMatchObject({
       ok: false,
       error:
-        '"scale": Must be one of week, month, quarter, year: finer scales give more than 200 periods over the corpus.',
+        '"scale": "day" gives 391 periods over the range, more than 200. ' +
+        "Use a coarser scale (week, month, quarter, year), or a shorter range.",
     });
     expect(await run({ group_by: "zone_C" })).toMatchObject({ ok: false });
+    expect(await run({ range: "2010-01-01,2009-01-01" })).toMatchObject({ ok: false });
+    expect(await run({ range: "2010-01-01" })).toMatchObject({ ok: false });
   });
 
   it("is not available in a corpus without dates", async () => {

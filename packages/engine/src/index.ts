@@ -6,6 +6,8 @@ import { TOOLS, type ToolName, type ToolQuery, type ToolResponse, isToolName } f
 export type { Claim, ClaimMap, MapPoint } from "./corpus";
 export { FILTER_NAMES } from "./filters";
 export { isResultOf } from "./tools";
+export { MAX_TOP, checkScale } from "./tools/claimsTimeSeries";
+export { SCALES, type Scale } from "./time";
 export { formatViewport, parseViewport, type Viewport } from "./viewport";
 export { getViewportLevel } from "./zones";
 export type { ToolInput, ToolName, ToolParams, ToolQuery, ToolResponse, ToolResult } from "./tools";

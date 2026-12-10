@@ -36,6 +36,7 @@ export function defineTool<
   Params extends z.ZodRawShape,
   Result,
   DatedParams extends z.ZodRawShape = Record<never, never>,
+  Completed = z.output<z.ZodObject<Params>>,
 >(tool: {
   name: Name;
   description: string;
@@ -46,18 +47,20 @@ export function defineTool<
   params: (corpus: Corpus) => Params;
   // The params of this tool that only exist in a corpus with dates
   datedParams?: DatedParams;
+  // Checks the params of this tool that depend on each other, and gives their
+  // defaults that depend on other params. Returns them, or an error message.
+  complete?: (corpus: Corpus, params: z.output<z.ZodObject<Params>>) => Completed | string;
   // Describes the selected claims. Dated params are undefined in a corpus
   // without dates.
   execute: (
     corpus: Corpus,
     selection: Claim[],
-    params: z.output<z.ZodObject<Params>> & { [K in keyof DatedParams]?: z.output<DatedParams[K]> },
+    params: Completed & { [K in keyof DatedParams]?: z.output<DatedParams[K]> },
   ) => Result;
 }) {
   // The canonical params, as the tool gets them. Dated params are undefined
   // in a corpus without dates.
-  type CanonicalParams = Filters &
-    z.output<z.ZodObject<Params>> & { [K in keyof DatedParams]?: z.output<DatedParams[K]> };
+  type CanonicalParams = Filters & Completed & { [K in keyof DatedParams]?: z.output<DatedParams[K]> };
 
   function schemaOf(corpus: Corpus) {
     const params = tool.params(corpus);
@@ -88,10 +91,18 @@ export function defineTool<
 
       // Sound: the schema is made of them, but TypeScript cannot follow it
       // through the generic params.
-      const data = parsed.data as CanonicalParams;
+      const parsedParams = parsed.data as Filters & z.output<z.ZodObject<Params>>;
 
-      const error = checkFilters(corpus, data);
+      const error = checkFilters(corpus, parsedParams);
       if (error) return { ok: false, query: { tool: tool.name, params }, error };
+
+      // Sound: without complete, Completed is the type of the parsed params.
+      let data = parsedParams as unknown as CanonicalParams;
+      if (tool.complete) {
+        const completed = tool.complete(corpus, parsedParams);
+        if (typeof completed === "string") return { ok: false, query: { tool: tool.name, params }, error: completed };
+        data = { ...data, ...completed };
+      }
 
       // Zod keeps a key that was given, even when its value becomes undefined,
       // such as an empty text filter. The canonical query leaves it out.

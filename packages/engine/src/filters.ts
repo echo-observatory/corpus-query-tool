@@ -7,7 +7,10 @@ import type { Claim, Corpus } from "./corpus";
  * single value. Gives a sorted list without duplicates. An empty list does not
  * filter anything.
  */
-function listOf<Item extends string | number>(item: z.ZodType<Item, Item>, compare?: (a: Item, b: Item) => number) {
+export function listOf<Item extends string | number>(
+  item: z.ZodType<Item, Item>,
+  compare?: (a: Item, b: Item) => number,
+) {
   return z
     .preprocess(
       (value: Item | Item[]) => (Array.isArray(value) ? value : [value]),

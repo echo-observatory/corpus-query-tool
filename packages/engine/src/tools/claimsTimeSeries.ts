@@ -3,22 +3,28 @@ import { z } from "zod";
 import { getLevelName } from "@corpus-query-tool/map-graph";
 
 import type { Claim, Corpus } from "../corpus";
+import { listOf } from "../filters";
 import { SCALES, type Scale, listBins } from "../time";
 import { compareStrings } from "./pages";
 import { defineTool } from "./tool";
 
-// Bins over the whole corpus: finer scales are not available.
+// Finer scales than that are refused.
 const MAX_BINS = 200;
-const MAX_TOP = 20;
+// The default scale is the finest with at most that many bins.
+const DEFAULT_BINS = 60;
+export const MAX_TOP = 20;
+// The value of actors without a kind
+const NO_KIND = "none";
 
-type Value = string | number | null;
+type Value = string | number;
 
 export interface Series {
   value: Value;
   // Only for actors
   name?: string;
   claims: number;
-  counts: number[];
+  // Not for hidden values
+  counts?: number[];
 }
 
 /**
@@ -44,13 +50,50 @@ function getCorpusDates({ claims }: Corpus): [string, string] {
   return [first, last];
 }
 
+// Two dates, as "YYYY-MM-DD,YYYY-MM-DD".
+const RANGE_FORMAT = /^\d{4}-\d{2}-\d{2},\d{4}-\d{2}-\d{2}$/;
+
+function parseRange(range: string): [string, string] {
+  const [first, last] = range.split(",");
+  return [first, last];
+}
+
+function isValidRange(range: string): boolean {
+  const [first, last] = parseRange(range);
+  return z.iso.date().safeParse(first).success && z.iso.date().safeParse(last).success && first <= last;
+}
+
+// Links give booleans as strings.
+function parseBoolean(value: boolean | string): boolean | string {
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return value;
+}
+
 /**
- * Lists the scales with at most MAX_BINS bins over the corpus. The coarsest
- * scale always stays, so that there is one.
+ * Says why a scale gives too many bins over a range, or null if it does not.
  */
-function listScales(corpus: Corpus): Scale[] {
-  const [first, last] = getCorpusDates(corpus);
-  return SCALES.filter((scale) => scale === "year" || listBins(scale, first, last).length <= MAX_BINS);
+export function checkScale(scale: Scale, range: string): string | null {
+  const [first, last] = parseRange(range);
+  const bins = listBins(scale, first, last).length;
+  if (bins <= MAX_BINS) return null;
+
+  const coarser = SCALES.slice(SCALES.indexOf(scale) + 1).join(", ");
+  return (
+    `"scale": "${scale}" gives ${bins} periods over the range, more than ${MAX_BINS}. ` +
+    `Use a coarser scale (${coarser}), or a shorter range.`
+  );
+}
+
+/**
+ * Gives the finest scale with at most DEFAULT_BINS bins over a range, or years.
+ */
+function getDefaultScale(range: string): Scale {
+  const [first, last] = parseRange(range);
+  for (const scale of SCALES) {
+    if (listBins(scale, first, last).length <= DEFAULT_BINS) return scale;
+  }
+  return "year";
 }
 
 // "A" for the whole map, then "B", "C"...
@@ -69,7 +112,7 @@ function listLevels({ map }: Corpus): string[] {
  */
 function getValue(corpus: Corpus, claim: Claim, groupBy: string): Value {
   if (groupBy === "actor") return claim.actor.id;
-  if (groupBy === "actor_kind") return claim.actor.kind;
+  if (groupBy === "actor_kind") return claim.actor.kind ?? NO_KIND;
 
   const point = corpus.map.points.get(claim.id)!;
   if (groupBy === "cluster") return point.cluster;
@@ -86,20 +129,21 @@ most claims. Use it to see how things change over time: when a topic appears or 
 zones grow.
 
 Returns:
-- total: number of selected claims. undated: how many of them have no date. They are not counted below.
-- bins: the periods, as the dates they start on, from the first date of the corpus to the last, whatever the from and to
-  filters. Empty periods are included.
-- counts: number of selected claims in each period.
-- values: number of values of the field among the selected claims with dates.
-- series: the \`top\` values with the most claims, each with its value, its number of claims and its counts per period.
-  For actors, also their name.
+- total: number of selected claims. undated: how many of them have no date. out_of_range: how many of them are out of the
+  range. Neither is counted below.
+- bins: the periods, as the dates they start on, over the range. Empty periods are included.
+- counts: number of selected claims in each period. Only with total set to true.
+- values: number of values of the field among the selected claims in the range.
+- series: the \`top\` values with the most claims in the range, each with its value, its number of claims and its counts
+  per period. For actors, also their name. Hidden values have no counts.
 
-A claim made over several periods counts in each of them: counts can add up to more than total. To focus on a value, use
-it in the filter of the same name (actor, cluster or zone).`,
+A claim made over several periods counts in each of them: counts can add up to more than total. The range only frames the
+counts: to select claims by date, use the from and to filters. To focus on a value, use it in the filter of the same name
+(actor, cluster or zone).`,
   datedOnly: true,
   params: (corpus) => {
     const groups = ["actor", "actor_kind", "cluster", ...listLevels(corpus).map((level) => `zone_${level}`)];
-    const scales = listScales(corpus);
+    const [first, last] = getCorpusDates(corpus);
     return {
       group_by: z
         .enum(groups as [string, ...string[]])
@@ -115,30 +159,59 @@ it in the filter of the same name (actor, cluster or zone).`,
         .default(8)
         .transform((top) => Math.min(top, MAX_TOP))
         .describe(`Number of values to return, those with the most claims first, at most ${MAX_TOP}.`),
-      scale: z
-        .enum(scales as [Scale, ...Scale[]], {
-          error: `Must be one of ${scales.join(", ")}: finer scales give more than ${MAX_BINS} periods over the corpus`,
-        })
-        .default(scales[0])
+      hide: listOf(z.string()).describe(
+        `Values of the field whose counts are left out, such as cluster numbers. "${NO_KIND}" for actors without a kind.`,
+      ),
+      total: z
+        .preprocess(parseBoolean, z.boolean())
+        .default(true)
+        .describe("Whether to return the counts of all selected claims. True by default."),
+      range: z
+        .string()
+        .regex(RANGE_FORMAT, 'Must be "YYYY-MM-DD,YYYY-MM-DD"')
+        .refine(isValidRange, "Must be two valid dates, the first one not after the last one")
+        .default(`${first},${last}`)
         .describe(
-          `Length of the periods. Weeks start on Monday. The finest scale with at most ${MAX_BINS} periods over the ` +
-            "corpus by default.",
+          'Dates to count claims over, as "first,last". The whole corpus by default. Zoom in to use a finer scale.',
+        ),
+      scale: z
+        .enum(SCALES)
+        .optional()
+        .describe(
+          `Length of the periods. Weeks start on Monday. At most ${MAX_BINS} periods over the range. By default, the ` +
+            `finest scale with at most ${DEFAULT_BINS} periods.`,
         ),
     };
   },
-  execute: (corpus, selection, { group_by, top, scale }) => {
-    const [first, last] = getCorpusDates(corpus);
+  complete: (_corpus, params) => {
+    if (params.scale === undefined) return { ...params, scale: getDefaultScale(params.range) };
+
+    const error = checkScale(params.scale, params.range);
+    if (error) return error;
+    return { ...params, scale: params.scale };
+  },
+  execute: (corpus, selection, { group_by, top, hide, total, range, scale }) => {
+    const [first, last] = parseRange(range);
     const bins = listBins(scale, first, last);
     const binIndexes = new Map(bins.map((bin, index) => [bin, index]));
 
     const counts = bins.map(() => 0);
     const series = new Map<Value, Series>();
     let undated = 0;
+    let outOfRange = 0;
 
     for (const claim of selection) {
       const dates = getDates(claim);
       if (dates === null) {
         undated += 1;
+        continue;
+      }
+
+      // The part of the claim in the range
+      const claimFirst = dates[0] > first ? dates[0] : first;
+      const claimLast = dates[1] < last ? dates[1] : last;
+      if (claimFirst > claimLast) {
+        outOfRange += 1;
         continue;
       }
 
@@ -151,10 +224,10 @@ it in the filter of the same name (actor, cluster or zone).`,
       }
       item.claims += 1;
 
-      for (const bin of listBins(scale, dates[0], dates[1])) {
+      for (const bin of listBins(scale, claimFirst, claimLast)) {
         const index = binIndexes.get(bin)!;
         counts[index] += 1;
-        item.counts[index] += 1;
+        item.counts![index] += 1;
       }
     }
 
@@ -164,13 +237,19 @@ it in the filter of the same name (actor, cluster or zone).`,
       return compareStrings(String(a.value), String(b.value));
     });
 
+    const shown = sorted.slice(0, top);
+    for (const item of shown) {
+      if (hide.includes(String(item.value))) delete item.counts;
+    }
+
     return {
       total: selection.length,
       undated,
+      out_of_range: outOfRange,
       bins,
-      counts,
+      counts: total ? counts : undefined,
       values: series.size,
-      series: sorted.slice(0, top),
+      series: shown,
     };
   },
 });

@@ -186,6 +186,12 @@ dialog.modal {
   }
 }
 
+// As high as with a small button, and its own border: bars side by side line
+// up, whatever they hold.
+$bar-height: calc(
+  #{$spacer * 2} + #{$btn-font-size-sm * $btn-line-height} + #{$btn-padding-y-sm * 2} + #{$border-width * 3}
+);
+
 // A row atop a panel or a list, with the same padding as everything else:
 // one spacer, on all sides.
 .bar {
@@ -194,11 +200,14 @@ dialog.modal {
   gap: $spacer * 0.5;
   padding: $spacer;
   border-bottom: var(--bs-border-width) solid var(--bs-border-color);
-  // As high as with a small button, and its own border: bars side by side line
-  // up, whatever they hold.
-  height: calc(
-    #{$spacer * 2} + #{$btn-font-size-sm * $btn-line-height} + #{$btn-padding-y-sm * 2} + #{$border-width * 3}
-  );
+  height: $bar-height;
+}
+
+// A bar with more controls than narrow pages fit: they go on several rows.
+.bar-wrap {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: $bar-height;
 }
 
 // The second level of the header: the tool, under the corpus.
