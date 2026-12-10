@@ -73,17 +73,30 @@ export function TimeSeries({
 }) {
   const { total, undated, out_of_range, bins, counts, series } = result;
 
-  // The fields that the tool takes in this corpus
-  const groups = useMemo(() => {
+  // The fields that the tool takes in this corpus, and its whole range
+  const { groups, wholeRange } = useMemo(() => {
     const definition = release.engine.describe().find(({ name }) => name === "claims_time_series")!;
-    const properties = definition.inputSchema.properties as Record<string, { enum: string[] }>;
-    return properties.group_by.enum;
+    const properties = definition.inputSchema.properties as {
+      group_by: { enum: string[] };
+      range: { default: string };
+    };
+    return { groups: properties.group_by.enum, wholeRange: properties.range.default };
   }, [release]);
 
   // Like the sort of claims, changes apply at once.
   function change(changed: Partial<Query["params"]>) {
     const query = { tool: "claims_time_series", params: { ...params, ...changed } };
     window.location.hash = encodeLink({ query });
+  }
+
+  // Leaves the scale out, so that the engine picks one for the new range.
+  // Without a range, it counts over the whole corpus.
+  function changeRange(range: string | null) {
+    const changed: Query["params"] = { ...params };
+    delete changed.scale;
+    delete changed.range;
+    if (range !== null) changed.range = range;
+    window.location.hash = encodeLink({ query: { tool: "claims_time_series", params: changed } });
   }
 
   function toggle(value: string) {
@@ -107,13 +120,19 @@ export function TimeSeries({
     lines.push({ key: getKey(item), label, color: SERIES_COLOR, counts: item.counts });
   }
 
-  const notCounted: string[] = [];
-  if (undated > 0) notCounted.push(`${formatClaims(undated)} without dates`);
-  if (out_of_range > 0) notCounted.push(`${formatClaims(out_of_range)} out of the range`);
+  // Why some selected claims are not on the chart
+  const leftOut: string[] = [];
+  if (undated > 0) leftOut.push(`${undated} without dates`);
+  if (out_of_range > 0) leftOut.push(`${out_of_range} outside the zoomed dates`);
 
   return (
     <div className="h-100 d-flex flex-column">
       <div className="bar bar-wrap justify-content-end gap-3">
+        {params.range !== wholeRange && (
+          <button type="button" className="btn btn-sm btn-outline-primary me-auto" onClick={() => changeRange(null)}>
+            Reset zoom
+          </button>
+        )}
         <label className="d-flex align-items-center gap-2 small text-body-secondary">
           Group by
           {/* Values differ from one field to another: none stays hidden. */}
@@ -161,14 +180,19 @@ export function TimeSeries({
       </div>
 
       <div className="flex-shrink-0 p-3" style={{ height: "60%" }}>
+        {/* A new range starts without the zoom of the previous one. */}
         <TimeChart
+          key={params.range}
           bins={bins}
+          range={params.range.split(",") as [string, string]}
+          limits={wholeRange.split(",") as [string, string]}
           lines={lines}
           from={params.from}
           to={params.to}
           formatBin={(bin) => FORMATS[params.scale](new Date(bin))}
           hover={hover}
           onHover={setHover}
+          onRangeChange={(first, last) => changeRange(`${first},${last}`)}
         />
       </div>
 
@@ -200,8 +224,10 @@ export function TimeSeries({
           ))}
         </ul>
 
-        {notCounted.length > 0 && (
-          <p className="small text-body-secondary mt-3 mb-0">Not counted: {notCounted.join(", ")}.</p>
+        {leftOut.length > 0 && (
+          <p className="small text-body-secondary mt-3 mb-0">
+            The chart leaves out {undated + out_of_range} of the {total} selected claims: {leftOut.join(" and ")}.
+          </p>
         )}
       </div>
     </div>

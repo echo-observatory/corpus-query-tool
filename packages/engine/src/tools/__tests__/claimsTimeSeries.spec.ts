@@ -93,6 +93,17 @@ describe("claims_time_series", () => {
     expect(series.map(({ value }) => value)).toEqual(["actor-2"]);
   });
 
+  it("cuts the range to the dates of the corpus", async () => {
+    const response = await run({ range: "2000-01-01,2010-01-31" });
+    if (!isResultOf(response, "claims_time_series")) throw new Error("Expected a claims_time_series result.");
+    expect(response.query.params.range).toBe("2009-11-08,2010-01-31");
+
+    expect(await run({ range: "2000-01-01,2000-12-31" })).toMatchObject({
+      ok: false,
+      error: '"range": Must overlap the dates of the corpus, from 2009-11-08 to 2010-12-03.',
+    });
+  });
+
   it("leaves out the counts of hidden values, and of all claims if asked", async () => {
     const { counts, series } = await result({ group_by: "actor", scale: "year", hide: "actor-2", total: "false" });
     expect(counts).toBeUndefined();

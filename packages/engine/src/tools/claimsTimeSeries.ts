@@ -71,6 +71,18 @@ function parseBoolean(value: boolean | string): boolean | string {
 }
 
 /**
+ * Cuts a range to the dates of the corpus. Gives null if they do not overlap.
+ */
+function clampRange(corpus: Corpus, range: string): string | null {
+  const [corpusFirst, corpusLast] = getCorpusDates(corpus);
+  let [first, last] = parseRange(range);
+  if (first < corpusFirst) first = corpusFirst;
+  if (last > corpusLast) last = corpusLast;
+  if (first > last) return null;
+  return `${first},${last}`;
+}
+
+/**
  * Says why a scale gives too many bins over a range, or null if it does not.
  */
 export function checkScale(scale: Scale, range: string): string | null {
@@ -172,7 +184,8 @@ counts: to select claims by date, use the from and to filters. To focus on a val
         .refine(isValidRange, "Must be two valid dates, the first one not after the last one")
         .default(`${first},${last}`)
         .describe(
-          'Dates to count claims over, as "first,last". The whole corpus by default. Zoom in to use a finer scale.',
+          'Dates to count claims over, as "first,last", cut to the dates of the corpus. The whole corpus by default. ' +
+            "Zoom in to use a finer scale.",
         ),
       scale: z
         .enum(SCALES)
@@ -183,12 +196,18 @@ counts: to select claims by date, use the from and to filters. To focus on a val
         ),
     };
   },
-  complete: (_corpus, params) => {
-    if (params.scale === undefined) return { ...params, scale: getDefaultScale(params.range) };
+  complete: (corpus, params) => {
+    const range = clampRange(corpus, params.range);
+    if (range === null) {
+      const [first, last] = getCorpusDates(corpus);
+      return `"range": Must overlap the dates of the corpus, from ${first} to ${last}.`;
+    }
 
-    const error = checkScale(params.scale, params.range);
+    if (params.scale === undefined) return { ...params, range, scale: getDefaultScale(range) };
+
+    const error = checkScale(params.scale, range);
     if (error) return error;
-    return { ...params, scale: params.scale };
+    return { ...params, range, scale: params.scale };
   },
   execute: (corpus, selection, { group_by, top, hide, total, range, scale }) => {
     const [first, last] = parseRange(range);
