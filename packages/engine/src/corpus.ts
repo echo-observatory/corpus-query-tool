@@ -8,6 +8,7 @@ import {
 } from "@corpus-query-tool/map-graph";
 
 import { parseCsv } from "./csv";
+import { type SearchRow, foldText } from "./search";
 
 export interface Actor {
   id: string;
@@ -43,6 +44,8 @@ export interface ClaimMap {
 
 export interface Corpus {
   claims: Claim[];
+  // One per claim, in the same order
+  searchRows: SearchRow[];
   map: ClaimMap;
   // Whether any claim has dates. A corpus without dates has no date params.
   dated: boolean;
@@ -99,7 +102,8 @@ export async function loadCorpus(host: EngineHost): Promise<Corpus> {
     if (!map.points.has(id)) throw new Error(`Claim "${id}" is not on the map.`);
   }
 
+  const searchRows = claims.map(({ text, actor }) => ({ text: foldText(text), actor: foldText(actor.name) }));
   const dated = claims.some((claim) => claim.from !== null);
 
-  return { claims, map, dated };
+  return { claims, searchRows, map, dated };
 }

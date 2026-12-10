@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { PiFunnel, PiX } from "react-icons/pi";
+import { PiBracketsCurly, PiFunnel, PiX } from "react-icons/pi";
 
 import type { ReleaseEngine } from "@corpus-query-tool/engine";
 import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
@@ -7,12 +7,14 @@ import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 import { countFilters, sameParams } from "../../lib/input/filters";
 import type { OnHighlight } from "../../lib/input/highlight";
 import { ClearableInput } from "../widgets/ClearableInput";
+import { ModalLink } from "../widgets/ModalLink";
 import { ActorSelect } from "./ActorSelect";
 import { ClusterSelect } from "./ClusterSelect";
+import { SearchSyntax } from "./SearchSyntax";
 import { ZoneField } from "./ZoneField";
 
 // The params that the form edits as plain text fields.
-const TEXT_FIELDS = ["text", "from", "to"];
+const TEXT_FIELDS = ["q", "from", "to"];
 // The params that the form edits as lists, one field per value
 const LIST_FIELDS = ["actor", "zone", "cluster"];
 
@@ -161,10 +163,15 @@ export function QueryForm({
       {/* The key resets the fields when the query changes, e.g. from the map. */}
       <div className="d-flex flex-column gap-3 p-3" key={`${encodeLink({ query: shown })} ${clears}`}>
         <div>
-          <label htmlFor="filter-text" className="form-label">
-            Text
-          </label>
-          <ClearableInput id="filter-text" name="text" defaultValue={fieldValue(shown, "text")} onClear={onEdit} />
+          <div className="form-label d-flex align-items-baseline justify-content-between">
+            <label htmlFor="filter-q">Full-text search</label>
+            <span className="small">
+              <ModalLink icon={<PiBracketsCurly />} label="Syntax" title="Full-text search syntax">
+                <SearchSyntax />
+              </ModalLink>
+            </span>
+          </div>
+          <ClearableInput id="filter-q" name="q" defaultValue={fieldValue(shown, "q")} onClear={onEdit} />
         </div>
 
         <div>

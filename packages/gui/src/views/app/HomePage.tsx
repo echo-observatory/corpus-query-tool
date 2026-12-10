@@ -63,8 +63,8 @@ export function HomePage({ release: { engine, manifest } }: { release: Release }
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const text = String(data.get("text") ?? "").trim();
-    window.location.hash = encodeLink({ query: { tool: "claims_map", params: text ? { text } : {} } });
+    const q = String(data.get("q") ?? "").trim();
+    window.location.hash = encodeLink({ query: { tool: "claims_map", params: q ? { q } : {} } });
   }
 
   return (
@@ -83,10 +83,10 @@ export function HomePage({ release: { engine, manifest } }: { release: Release }
             </p>
             <form className="d-flex gap-2 border border-dark p-2" onSubmit={search}>
               <input
-                name="text"
+                name="q"
                 className="form-control border-0 shadow-none"
                 placeholder="Search claims, e.g. a topic or a name"
-                aria-label="Text"
+                aria-label="Full-text search"
               />
               <button type="submit" className="btn btn-dark">
                 Search

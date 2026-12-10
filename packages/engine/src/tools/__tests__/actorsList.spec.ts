@@ -51,7 +51,7 @@ describe("actors_list", () => {
   });
 
   it("counts the selected claims only, and sorts ties by id as plain strings", async () => {
-    expect(await actorIds({ text: "harbour" })).toEqual(["actor-1", "actor-10", "actor-2"]);
+    expect(await actorIds({ q: "harbour" })).toEqual(["actor-1", "actor-10", "actor-2"]);
   });
 
   it("finds actors by name, case-insensitive", async () => {
@@ -72,7 +72,7 @@ describe("actors_list", () => {
   });
 
   it("gives the same query back from its link", async () => {
-    const { query } = await run({ name: "Alice", text: "harbour", offset: 1 });
+    const { query } = await run({ name: "Alice", q: "harbour", offset: 1 });
     const link = decodeLink(encodeLink({ query }));
     expect((await run(link!.query.params)).query).toEqual(query);
   });

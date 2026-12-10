@@ -13,7 +13,7 @@ const FILES = {
   "data/claims.csv":
     "id,actor,text,from,to\n" +
     "claim-1,actor-1,The harbour opens.,,\n" +
-    "claim-2,actor-1,Second.,,\n" +
+    "claim-2,actor-1,Second café.,,\n" +
     "claim-3,actor-2,The HARBOUR closes.,,\n",
 };
 
@@ -30,9 +30,44 @@ async function select(params: Query["params"]): Promise<string[]> {
 
 describe("filters", () => {
   it("selects the claims whose text has a substring, case-insensitive", async () => {
-    expect(await select({ text: "Harbour" })).toEqual(["claim-1", "claim-3"]);
-    expect(await select({ text: "bour cl" })).toEqual(["claim-3"]);
-    expect(await select({ text: "ferry" })).toEqual([]);
+    expect(await select({ q: "Harbour" })).toEqual(["claim-1", "claim-3"]);
+    expect(await select({ q: '"bour cl"' })).toEqual(["claim-3"]);
+    expect(await select({ q: "ferry" })).toEqual([]);
+  });
+
+  it("ignores accents, and case even in quotes", async () => {
+    expect(await select({ q: "cafe" })).toEqual(["claim-2"]);
+    expect(await select({ q: "CAFÉ" })).toEqual(["claim-2"]);
+    expect(await select({ q: '"Second Café"' })).toEqual(["claim-2"]);
+  });
+
+  it("combines terms with AND, OR, NOT and parentheses", async () => {
+    expect(await select({ q: "harbour opens" })).toEqual(["claim-1"]);
+    expect(await select({ q: "opens OR closes" })).toEqual(["claim-1", "claim-3"]);
+    expect(await select({ q: "harbour NOT opens" })).toEqual(["claim-3"]);
+    expect(await select({ q: "harbour -opens" })).toEqual(["claim-3"]);
+    expect(await select({ q: "(opens OR cafe) AND second" })).toEqual(["claim-2"]);
+  });
+
+  it("searches the name of actors, alone or with the text", async () => {
+    expect(await select({ q: "actor:bob" })).toEqual(["claim-3"]);
+    expect(await select({ q: "ACTOR:Alice" })).toEqual(["claim-1", "claim-2"]);
+    expect(await select({ q: "text:bob" })).toEqual([]);
+    expect(await select({ q: "bob" })).toEqual(["claim-3"]);
+  });
+
+  it("supports wildcards and regexes, case-insensitive", async () => {
+    expect(await select({ q: "harb*r" })).toEqual(["claim-1", "claim-3"]);
+    expect(await select({ q: "/HARB.UR (op|cl)/" })).toEqual(["claim-1", "claim-3"]);
+  });
+
+  it("reads true, null and numbers as words", async () => {
+    const engine = await createEngine(
+      hostOf({ ...FILES, "data/claims.csv": "id,actor,text,from,to\nclaim-1,actor-1,True in 2020.,,\n" }),
+    );
+    for (const q of ["true", "2020", "null OR true"]) {
+      expect(await engine.runAny({ tool: "claims_list", params: { q } })).toMatchObject({ selection: ["claim-1"] });
+    }
   });
 
   it("selects the claims of actors, by exact id", async () => {
@@ -41,16 +76,30 @@ describe("filters", () => {
     expect(await select({ actor: ["actor"] })).toEqual([]);
   });
 
-  it("trims and lowercases the text filter", async () => {
-    const { query } = await run({ text: "  The Harbour " });
-    expect(query.params).toMatchObject({ text: "the harbour" });
+  it("trims the search, lowercases its terms and removes their accents", async () => {
+    const { query } = await run({ q: '  The Harbour AND "Café" ACTOR:Bob ' });
+    expect(query.params).toMatchObject({ q: 'the harbour AND "cafe" actor:bob' });
   });
 
-  it("leaves an empty text filter out of the query, and does not filter on it", async () => {
-    const response = await run({ text: "  " });
-    expect(response.query.params).not.toHaveProperty("text");
+  it("leaves an empty search out of the query, and does not filter on it", async () => {
+    const response = await run({ q: "  " });
+    expect(response.query.params).not.toHaveProperty("q");
     expect(response).toMatchObject({ ok: true, selection: ["claim-1", "claim-2", "claim-3"] });
-    expect(encodeLink({ query: response.query })).not.toContain("text");
+    expect(encodeLink({ query: response.query })).not.toContain("q=");
+  });
+
+  it("refuses invalid searches, and says why", async () => {
+    const errors = {
+      "harbour AND": '"q": Invalid query',
+      "it's": 'Quote terms with punctuation, such as "it\'s"',
+      "name:alice": 'Unknown field "name", fields are text, actor',
+      "text:>5": 'Unsupported operator ":>"',
+      "/(/": "Invalid regular expression",
+    };
+    for (const [q, error] of Object.entries(errors)) {
+      const response = await run({ q });
+      expect(!response.ok && response.error).toContain(error);
+    }
   });
 
   it("selects the claims of zones, of any level", async () => {
@@ -98,7 +147,8 @@ describe("filters", () => {
       {},
       { zone: ["A1"], cluster: [0] },
       { zone: ["A1", "B2"], cluster: [0, 1] },
-      { text: "The harbour, & more" },
+      { q: '"The harbour, & more"' },
+      { q: "(Harbour OR café) -actor:bob /op.n/ harb*" },
       { actor: ["actor-1"] },
       { actor: ["actor-1", "actor-2"] },
     ];

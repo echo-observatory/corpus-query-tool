@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { Claim, Corpus } from "./corpus";
+import { searchQuery, searchRows } from "./search";
 
 /**
  * Accepts a list or a single value, since links write lists of one value as a
@@ -38,8 +39,11 @@ export function substring() {
  * that a selection carries over from one tool to another.
  */
 export const FILTERS = {
-  text: substring().describe(
-    "Words to find in the text of claims, case-insensitive. Texts are rephrasings in English: " +
+  q: searchQuery().describe(
+    "Full-text search, in the Lucene-like liqe syntax. Terms match substrings of the text of claims or of the " +
+      "name of their actor, ignoring case and accents. Space-separated terms must all match, " +
+      '"carbon tax" matches a phrase. AND, OR, NOT, - and parentheses combine terms. actor:apple or text:tax ' +
+      "searches one field. regul* is a wildcard, /reg(ul|ex)/ a regex. Texts are rephrasings in English: " +
       "this matches their exact words, it is not a semantic search.",
   ),
   actor: listOf(z.string()).describe("Actor ids. Selects the claims of any of them."),
@@ -76,14 +80,18 @@ export function checkFilters({ map }: Corpus, { zone }: Filters): string | null 
 /**
  * Selects the claims that match all filters.
  */
-export function selectClaims({ claims, map }: Corpus, { text, actor, zone, cluster, from, to }: Filters): Claim[] {
-  return claims.filter((claim) => {
+export function selectClaims(
+  { claims, searchRows: rows, map }: Corpus,
+  { q, actor, zone, cluster, from, to }: Filters,
+): Claim[] {
+  const matches = q === undefined ? null : searchRows(rows, q);
+  return claims.filter((claim, index) => {
     // A claim matches if its date range overlaps [from, to]. Dates as
     // YYYY-MM-DD compare as plain strings.
     if (from !== undefined && (claim.to === null || claim.to < from)) return false;
     if (to !== undefined && (claim.from === null || claim.from > to)) return false;
 
-    if (text !== undefined && !claim.text.toLowerCase().includes(text)) return false;
+    if (matches !== null && !matches.has(rows[index])) return false;
     if (actor.length > 0 && !actor.includes(claim.actor.id)) return false;
 
     const point = map.points.get(claim.id)!;

@@ -6,7 +6,7 @@ describe("countFilters", () => {
   it("counts the filters that are set, and nothing else", () => {
     const query = {
       tool: "claims_map",
-      params: { text: "AI", actor: ["a", "b"], zone: [], from: "2020-01-01", viewport: "35,50,20" },
+      params: { q: "AI", actor: ["a", "b"], zone: [], from: "2020-01-01", viewport: "35,50,20" },
     };
     expect(countFilters(query)).toBe(3);
   });
@@ -17,7 +17,7 @@ describe("sameParams", () => {
 
   it("ignores empty values, defaults, order and types", () => {
     expect(
-      sameParams({ cluster: [0, 1], sort: "-date", offset: 0, actor: [], text: "" }, { cluster: ["0", "1"] }, defaults),
+      sameParams({ cluster: [0, 1], sort: "-date", offset: 0, actor: [], q: "" }, { cluster: ["0", "1"] }, defaults),
     ).toBe(true);
   });
 
