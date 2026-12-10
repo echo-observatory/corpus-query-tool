@@ -34,3 +34,22 @@ export function listBins(scale: Scale, first: string, last: string): string[] {
   const end = interval.offset(interval.floor(parseDate(last)), 1);
   return interval.range(start, end).map(formatDate);
 }
+
+/**
+ * Gives the date the bin after a bin starts on: where this one ends.
+ */
+export function getBinEnd(scale: Scale, bin: string): string {
+  const interval = INTERVALS[scale];
+  return formatDate(interval.offset(parseDate(bin), 1));
+}
+
+/**
+ * Extends dates to whole bins: from the first day of the bin that holds the
+ * first date to the last day of the bin that holds the last one.
+ */
+export function extendToBins(scale: Scale, first: string, last: string): [string, string] {
+  const interval = INTERVALS[scale];
+  const start = interval.floor(parseDate(first));
+  const end = interval.offset(interval.floor(parseDate(last)), 1);
+  return [formatDate(start), formatDate(utcDay.offset(end, -1))];
+}

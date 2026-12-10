@@ -12,6 +12,12 @@ const ZOOM_SPEED = 0.002;
 const WHEEL_DELAY = 300;
 // How long moving by a whole range takes, in milliseconds
 const MOVE_DURATION = 400;
+// Some browsers give wheel steps in lines.
+const LINE_HEIGHT = 16;
+
+function getWheelPixels(delta: number, { deltaMode }: WheelEvent): number {
+  return deltaMode === WheelEvent.DOM_DELTA_LINE ? delta * LINE_HEIGHT : delta;
+}
 
 // What the user is doing with the dates. One thing at a time.
 type Gesture =
@@ -20,8 +26,8 @@ type Gesture =
   | { kind: "brush"; fromX: number; toX: number }
   // Dragging elsewhere, from a point, in pixels, and the dates shown then
   | { kind: "pan"; fromX: number; domain: Domain }
-  // Using the wheel, until it stops
-  | { kind: "wheel" }
+  // Using the wheel, until it stops. Zoomed if it did not only move the dates.
+  | { kind: "wheel"; zoomed: boolean }
   // Moving with a button, until its animation ends
   | { kind: "move" };
 
@@ -58,7 +64,8 @@ export function useTimeNavigation({
   left: number;
   right: number;
   bandHeight: number;
-  onRangeChange: (first: string, last: string) => void;
+  // Zoomed if the length of the range changes, not only its dates
+  onRangeChange: (first: string, last: string, zoomed: boolean) => void;
 }) {
   const [gesture, setGesture] = useState<Gesture>(IDLE);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -67,7 +74,11 @@ export function useTimeNavigation({
 
   const rangeKey = range.join(",");
   const rangeDomain: Domain = [parseDate(range[0]), parseDate(range[1])];
-  const limitDomain: Domain = [parseDate(limits[0]), parseDate(limits[1])];
+  // The range is extended to whole bins: it can go a little beyond the corpus.
+  const limitDomain: Domain = [
+    Math.min(parseDate(limits[0]), rangeDomain[0]),
+    Math.max(parseDate(limits[1]), rangeDomain[1]),
+  ];
 
   // Once the new range comes, the preview of the previous one is over.
   const domain = preview !== null && preview.range === rangeKey ? preview.domain : rangeDomain;
@@ -84,7 +95,7 @@ export function useTimeNavigation({
   }
 
   // Ends the gesture, and applies its dates if they change the range.
-  function apply(newDomain: Domain) {
+  function apply(newDomain: Domain, zoomed: boolean) {
     setGesture(IDLE);
     const first = formatDate(newDomain[0]);
     const last = formatDate(newDomain[1]);
@@ -92,7 +103,7 @@ export function useTimeNavigation({
       setPreview(null);
       return;
     }
-    onRangeChange(first, last);
+    onRangeChange(first, last, zoomed);
   }
 
   // A new gesture first applies a wheel or a move on the way, as shown.
@@ -100,7 +111,7 @@ export function useTimeNavigation({
     if (gesture.kind !== "wheel" && gesture.kind !== "move") return;
     window.clearTimeout(wheelTimer.current);
     window.cancelAnimationFrame(animation.current ?? 0);
-    apply(domain);
+    apply(domain, gesture.kind === "wheel" && gesture.zoomed);
   }
 
   useEffect(
@@ -116,36 +127,52 @@ export function useTimeNavigation({
     return Math.max(left, Math.min(right, pointerX));
   }
 
-  function zoom(event: WheelEvent) {
+  // Zooms around the pointer. Scrolling sideways, or with Shift, moves the
+  // dates instead.
+  function wheel(event: WheelEvent) {
     // Keeps the page from scrolling
     event.preventDefault();
     if (gesture.kind === "brush" || gesture.kind === "pan") return;
     if (gesture.kind === "move") settle();
 
-    const center = x.invert(getPointerX(event.clientX)).getTime();
-    const newDomain = zoomDomain(domain, center, Math.exp(event.deltaY * ZOOM_SPEED), limitDomain);
+    const sideways = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
+    let newDomain: Domain | null;
+    if (sideways) {
+      // With Shift, some browsers give the steps in deltaY.
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      const time = (getWheelPixels(delta, event) * (domain[1] - domain[0])) / (right - left);
+      newDomain = moveDomain(domain, time, limitDomain);
+    } else {
+      const center = x.invert(getPointerX(event.clientX)).getTime();
+      const factor = Math.exp(getWheelPixels(event.deltaY, event) * ZOOM_SPEED);
+      newDomain = zoomDomain(domain, center, factor, limitDomain);
+    }
     if (newDomain === null) return;
 
+    const zoomed = !sideways || (gesture.kind === "wheel" && gesture.zoomed);
+    const appliedDomain = newDomain;
     show(newDomain);
-    setGesture({ kind: "wheel" });
+    setGesture({ kind: "wheel", zoomed });
     window.clearTimeout(wheelTimer.current);
-    wheelTimer.current = window.setTimeout(() => apply(newDomain), WHEEL_DELAY);
+    wheelTimer.current = window.setTimeout(() => apply(appliedDomain, zoomed), WHEEL_DELAY);
   }
 
   // React only adds passive wheel listeners, which cannot keep the page from
-  // scrolling: this one is added once, and calls the zoom of the last render.
-  const zoomRef = useRef(zoom);
+  // scrolling: this one is added once, and calls the handler of the last render.
+  const wheelRef = useRef(wheel);
   useEffect(() => {
-    zoomRef.current = zoom;
+    wheelRef.current = wheel;
   });
   useEffect(() => {
     const element = ref.current!;
-    const listener = (event: WheelEvent) => zoomRef.current(event);
+    const listener = (event: WheelEvent) => wheelRef.current(event);
     element.addEventListener("wheel", listener, { passive: false });
     return () => element.removeEventListener("wheel", listener);
   }, [ref]);
 
+  // Waits for any other gesture to end: they could change the range.
   function moveBy(direction: -1 | 1) {
+    if (gesture.kind !== "idle") return;
     const [start, end] = rangeDomain;
     const [targetStart, targetEnd] = moveDomain(rangeDomain, direction * (end - start), limitDomain);
     const startTime = performance.now();
@@ -159,7 +186,7 @@ export function useTimeNavigation({
       if (progress < 1) {
         animation.current = window.requestAnimationFrame(step);
       } else {
-        apply([targetStart, targetEnd]);
+        apply([targetStart, targetEnd], false);
       }
     }
     animation.current = window.requestAnimationFrame(step);
@@ -206,10 +233,10 @@ export function useTimeNavigation({
         setGesture(IDLE);
         return;
       }
-      apply([x.invert(start).getTime(), x.invert(end).getTime()]);
+      apply([x.invert(start).getTime(), x.invert(end).getTime()], true);
     }
 
-    if (gesture.kind === "pan") apply(domain);
+    if (gesture.kind === "pan") apply(domain, false);
   }
 
   // The browser took the pointer, as for a touch that turns into a scroll.

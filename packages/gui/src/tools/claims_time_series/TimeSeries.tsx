@@ -1,11 +1,20 @@
 import { utcFormat } from "d3-time-format";
 import { useMemo, useState } from "react";
 
-import { MAX_TOP, SCALES, type ToolParams, type ToolResult, checkScale } from "@corpus-query-tool/engine";
+import {
+  MAX_TOP,
+  SCALES,
+  type Scale,
+  type ToolParams,
+  type ToolResult,
+  checkScale,
+  getBinEnd,
+} from "@corpus-query-tool/engine";
 import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
 import type { Release } from "../../lib/app/engine";
 import { type Hover, type Line, TimeChart } from "./TimeChart";
+import { DAY, parseDate } from "./lib/time";
 
 type Params = ToolParams<"claims_time_series">;
 type Series = ToolResult<"claims_time_series">["series"][number];
@@ -28,13 +37,21 @@ function getKey({ value }: Series): string {
   return `value:${value}`;
 }
 
-const FORMATS: Record<string, (date: Date) => string> = {
-  day: utcFormat("%b %-d, %Y"),
-  week: utcFormat("Week of %b %-d, %Y"),
-  month: utcFormat("%B %Y"),
-  quarter: (date) => `Q${Math.floor(date.getUTCMonth() / 3) + 1} ${date.getUTCFullYear()}`,
-  year: utcFormat("%Y"),
-};
+const formatDay = utcFormat("%b %-d, %Y");
+const formatDayWithoutYear = utcFormat("%b %-d");
+
+/**
+ * Writes the days a bin counts, first and last included, such as "Jan 1 to Dec
+ * 31, 2010": the time axis marks when bins start, not what they cover.
+ */
+function formatBin(scale: Scale, bin: string): string {
+  const first = new Date(bin);
+  const last = new Date(parseDate(getBinEnd(scale, bin)) - DAY);
+
+  if (first.getTime() === last.getTime()) return formatDay(first);
+  if (first.getUTCFullYear() === last.getUTCFullYear()) return `${formatDayWithoutYear(first)} to ${formatDay(last)}`;
+  return `${formatDay(first)} to ${formatDay(last)}`;
+}
 
 const TOPS = Array.from({ length: MAX_TOP }, (_, index) => index + 1);
 
@@ -93,13 +110,17 @@ export function TimeSeries({
     window.location.hash = encodeLink({ query });
   }
 
-  // Leaves the scale out, so that the engine picks one for the new range.
-  // Without a range, it counts over the whole corpus.
-  function changeRange(range: string | null) {
+  // A zoom leaves the scale out, so that the engine picks one for the new
+  // range. Moving keeps it, unless it gives too many periods. Without a range,
+  // it counts over the whole corpus.
+  function changeRange(range: string | null, zoomed: boolean) {
     const changed: Query["params"] = { ...params };
-    delete changed.scale;
     delete changed.range;
     if (range !== null) changed.range = range;
+
+    const keepsScale = !zoomed && range !== null && checkScale(params.scale, range) === null;
+    if (!keepsScale) delete changed.scale;
+
     window.location.hash = encodeLink({ query: { tool: "claims_time_series", params: changed } });
   }
 
@@ -109,6 +130,18 @@ export function TimeSeries({
       : [...params.hide, value];
     change({ hide });
   }
+
+  const range = params.range.split(",") as [string, string];
+  const limits = wholeRange.split(",") as [string, string];
+  // The range is extended to whole bins: it can go beyond the corpus.
+  const zoomedIn = range[0] > limits[0] || range[1] < limits[1];
+
+  // Halfway between the start of each bin and the next one
+  const centers = bins.map((bin) => {
+    const start = new Date(bin).getTime();
+    const end = new Date(getBinEnd(params.scale, bin)).getTime();
+    return new Date((start + end) / 2);
+  });
 
   // The hovered line, in the chart or in the legend
   const [hover, setHover] = useState<Hover | null>(null);
@@ -132,8 +165,12 @@ export function TimeSeries({
   return (
     <div className="h-100 d-flex flex-column">
       <div className="bar bar-wrap justify-content-end gap-3">
-        {params.range !== wholeRange && (
-          <button type="button" className="btn btn-sm btn-outline-primary me-auto" onClick={() => changeRange(null)}>
+        {zoomedIn && (
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-primary me-auto"
+            onClick={() => changeRange(null, true)}
+          >
             Reset zoom
           </button>
         )}
@@ -185,15 +222,16 @@ export function TimeSeries({
       <div className="flex-shrink-0 p-3" style={{ height: "60%" }}>
         <TimeChart
           bins={bins}
-          range={params.range.split(",") as [string, string]}
-          limits={wholeRange.split(",") as [string, string]}
+          centers={centers}
+          range={range}
+          limits={limits}
           lines={lines}
           from={params.from}
           to={params.to}
-          formatBin={(bin) => FORMATS[params.scale](new Date(bin))}
+          formatBin={(bin) => formatBin(params.scale, bin)}
           hover={hover}
           onHover={setHover}
-          onRangeChange={(first, last) => changeRange(`${first},${last}`)}
+          onRangeChange={(first, last, zoomed) => changeRange(`${first},${last}`, zoomed)}
         />
       </div>
 

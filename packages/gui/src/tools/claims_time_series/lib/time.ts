@@ -1,5 +1,5 @@
 import type { ScaleTime } from "d3-scale";
-import { utcDay } from "d3-time";
+import { utcDay, utcMonday } from "d3-time";
 import { utcFormat } from "d3-time-format";
 
 export const DAY = 24 * 60 * 60 * 1000;
@@ -16,9 +16,14 @@ export function formatDate(time: number): string {
   return new Date(time).toISOString().slice(0, 10);
 }
 
+// Room for a label and the gap after it, by how far apart ticks are, in
+// pixels: "2010", "Oct 2010", "Oct 12, 2010"
+const LABEL_WIDTHS = { year: 50, month: 75, day: 100 };
+
 /**
  * Picks the dates to label on the time axis, and how to write them. Bins are
- * at least days: labels are too, always with their year.
+ * at least days: labels are too, always with their year. Weeks start on
+ * Monday, as bins do. Labels never overlap: some ticks are left out.
  */
 export function getTimeTicks(
   x: ScaleTime<number, number>,
@@ -27,10 +32,26 @@ export function getTimeTicks(
   let ticks = x.ticks(count);
   const step = ticks.length > 1 ? ticks[1].getTime() - ticks[0].getTime() : Infinity;
   if (step < DAY) ticks = x.ticks(utcDay);
+  if (step === 7 * DAY) ticks = x.ticks(utcMonday);
 
-  if (step >= 365 * DAY) return { ticks, format: utcFormat("%Y") };
-  if (step >= 28 * DAY) return { ticks, format: utcFormat("%b %Y") };
-  return { ticks, format: utcFormat("%b %-d, %Y") };
+  let labelWidth = LABEL_WIDTHS.day;
+  let format = utcFormat("%b %-d, %Y");
+  if (step >= 365 * DAY) {
+    labelWidth = LABEL_WIDTHS.year;
+    format = utcFormat("%Y");
+  } else if (step >= 28 * DAY) {
+    labelWidth = LABEL_WIDTHS.month;
+    format = utcFormat("%b %Y");
+  }
+
+  // Keeps one tick every few, as needed for their labels to fit
+  if (ticks.length > 1) {
+    const spacing = x(ticks[1]) - x(ticks[0]);
+    const every = Math.ceil(labelWidth / spacing);
+    ticks = ticks.filter((_, index) => index % every === 0);
+  }
+
+  return { ticks, format };
 }
 
 /**

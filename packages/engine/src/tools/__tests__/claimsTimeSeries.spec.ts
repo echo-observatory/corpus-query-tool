@@ -58,7 +58,7 @@ describe("claims_time_series", () => {
         top: 8,
         hide: [],
         total: true,
-        range: "2009-11-08,2010-12-03",
+        range: "2009-11-02,2010-12-05",
         scale: "week",
       },
     });
@@ -93,10 +93,10 @@ describe("claims_time_series", () => {
     expect(series.map(({ value }) => value)).toEqual(["actor-2"]);
   });
 
-  it("cuts the range to the dates of the corpus", async () => {
+  it("cuts the range to the dates of the corpus, then extends it to whole bins", async () => {
     const response = await run({ range: "2000-01-01,2010-01-31" });
     if (!isResultOf(response, "claims_time_series")) throw new Error("Expected a claims_time_series result.");
-    expect(response.query.params.range).toBe("2009-11-08,2010-01-31");
+    expect(response.query.params.range).toBe("2009-11-02,2010-01-31");
 
     expect(await run({ range: "2000-01-01,2000-12-31" })).toMatchObject({
       ok: false,

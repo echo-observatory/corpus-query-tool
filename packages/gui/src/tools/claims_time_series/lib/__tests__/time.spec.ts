@@ -38,8 +38,10 @@ describe("zoomDomain", () => {
 });
 
 describe("getTimeTicks", () => {
-  function labels(first: string, last: string, count: number): string[] {
-    const x = scaleUtc().domain([new Date(first), new Date(last)]);
+  function labels(first: string, last: string, count: number, width = 1000): string[] {
+    const x = scaleUtc()
+      .domain([new Date(first), new Date(last)])
+      .range([0, width]);
     const { ticks, format } = getTimeTicks(x, count);
     return ticks.map(format);
   }
@@ -48,5 +50,24 @@ describe("getTimeTicks", () => {
     expect(labels("2005-01-01", "2026-01-01", 5)).toEqual(["2005", "2010", "2015", "2020", "2025"]);
     expect(labels("2009-01-01", "2009-12-31", 4)).toEqual(["Jan 2009", "Apr 2009", "Jul 2009", "Oct 2009"]);
     expect(labels("2009-03-01", "2009-03-03", 10)).toEqual(["Mar 1, 2009", "Mar 2, 2009", "Mar 3, 2009"]);
+  });
+
+  it("starts weeks on Monday", () => {
+    // 2009-10-05 is a Monday
+    expect(labels("2009-10-01", "2009-10-31", 4)[0]).toBe("Oct 5, 2009");
+  });
+
+  it("leaves out ticks whose labels would overlap", () => {
+    // Weekly ticks, 70 pixels apart: one every two
+    expect(labels("2009-10-05", "2010-01-11", 9, 980)).toEqual([
+      "Oct 5, 2009",
+      "Oct 19, 2009",
+      "Nov 2, 2009",
+      "Nov 16, 2009",
+      "Nov 30, 2009",
+      "Dec 14, 2009",
+      "Dec 28, 2009",
+      "Jan 11, 2010",
+    ]);
   });
 });

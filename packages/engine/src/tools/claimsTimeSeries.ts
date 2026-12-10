@@ -4,7 +4,7 @@ import { getLevelName } from "@corpus-query-tool/map-graph";
 
 import type { Claim, Corpus } from "../corpus";
 import { listOf } from "../filters";
-import { SCALES, type Scale, listBins } from "../time";
+import { SCALES, type Scale, extendToBins, listBins } from "../time";
 import { compareStrings } from "./pages";
 import { defineTool } from "./tool";
 
@@ -184,7 +184,8 @@ counts: to select claims by date, use the from and to filters. To focus on a val
         .refine(isValidRange, "Must be two valid dates, the first one not after the last one")
         .default(`${first},${last}`)
         .describe(
-          'Dates to count claims over, as "first,last", cut to the dates of the corpus. The whole corpus by default. ' +
+          'Dates to count claims over, as "first,last", cut to the dates of the corpus, then extended to whole periods. ' +
+            "The whole corpus by default. " +
             "Zoom in to use a finer scale.",
         ),
       scale: z
@@ -203,11 +204,17 @@ counts: to select claims by date, use the from and to filters. To focus on a val
       return `"range": Must overlap the dates of the corpus, from ${first} to ${last}.`;
     }
 
-    if (params.scale === undefined) return { ...params, range, scale: getDefaultScale(range) };
+    let scale = params.scale;
+    if (scale === undefined) {
+      scale = getDefaultScale(range);
+    } else {
+      const error = checkScale(scale, range);
+      if (error) return error;
+    }
 
-    const error = checkScale(params.scale, range);
-    if (error) return error;
-    return { ...params, range, scale: params.scale };
+    // Whole bins only: those at both ends count all their days.
+    const [first, last] = parseRange(range);
+    return { ...params, range: extendToBins(scale, first, last).join(","), scale };
   },
   execute: (corpus, selection, { group_by, top, hide, total, range, scale }) => {
     const [first, last] = parseRange(range);

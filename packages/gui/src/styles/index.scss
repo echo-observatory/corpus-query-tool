@@ -28,10 +28,13 @@ $headings-font-weight: 600;
 
 @import "bootstrap/scss/bootstrap";
 
-// A button that only has a background when used, for icons
+// A button that only has a background when used, for icons. Never a border:
+// Bootstrap leaves the active and disabled ones to the text color.
 .btn-ghost {
   --bs-btn-hover-bg: #{$gray-200};
   --bs-btn-active-bg: #{$gray-300};
+  --bs-btn-active-border-color: transparent;
+  --bs-btn-disabled-border-color: transparent;
 }
 
 // A text field with a clear button, colored as the one of react-select (see

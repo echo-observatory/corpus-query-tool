@@ -11,6 +11,10 @@ import { useTimeNavigation } from "./useTimeNavigation";
 const MARGIN = { top: 14, right: 16, bottom: 24, left: 40 };
 // Room for one label of the time axis
 const TICK_WIDTH = 100;
+// The buttons at both ends of the time axis, and room for half of the longest
+// label, such as "Mar 12, 2009", in pixels: labels stay clear of the buttons.
+const BUTTON_WIDTH = 24;
+const HALF_LABEL = 40;
 // How close to a point the pointer must be to hover its line, in pixels
 const HOVER_DISTANCE = 24;
 const HIGHLIGHT_COLOR = "var(--bs-primary)";
@@ -47,12 +51,13 @@ function useSize(ref: RefObject<HTMLDivElement | null>): { width: number; height
 }
 
 /**
- * Draws lines over time, one point per bin at the date it starts on. Shows the
+ * Draws lines over time, one point in the middle of each bin. Shows the
  * selected period, if any. Dragging from its top band picks a new range,
  * dragging elsewhere moves it, and the wheel zooms.
  */
 export function TimeChart({
   bins,
+  centers,
   range,
   lines,
   from,
@@ -65,6 +70,8 @@ export function TimeChart({
 }: {
   // Dates as YYYY-MM-DD, which Date reads as UTC
   bins: string[];
+  // Where to draw the points: in the middle of their bins
+  centers: Date[];
   // The first and last dates shown
   range: [string, string];
   // The first and last dates of the corpus: zooms stay within them.
@@ -75,7 +82,7 @@ export function TimeChart({
   formatBin: (bin: string) => string;
   hover: Hover | null;
   onHover: (hover: Hover | null) => void;
-  onRangeChange: (first: string, last: string) => void;
+  onRangeChange: (first: string, last: string, zoomed: boolean) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const { width, height } = useSize(ref);
@@ -87,7 +94,6 @@ export function TimeChart({
   const left = MARGIN.left;
   const right = width - MARGIN.right;
   const bottom = height - MARGIN.bottom;
-  const dates = bins.map((bin) => new Date(bin));
 
   const navigation = useTimeNavigation({
     ref,
@@ -112,7 +118,7 @@ export function TimeChart({
   const periodEnd = to === undefined ? right : Math.min(right, x(new Date(to)));
 
   function pathOf(counts: number[]): string {
-    const points = dates.map((date, index) => `${x(date)},${y(counts[index])}`);
+    const points = centers.map((date, index) => `${x(date)},${y(counts[index])}`);
     return `M${points.join("L")}`;
   }
 
@@ -121,16 +127,16 @@ export function TimeChart({
   // this point, so that steep segments can be hovered too.
   function hoverAt(pointer: Point) {
     let index = 0;
-    dates.forEach((date, i) => {
-      if (Math.abs(x(date) - pointer[0]) < Math.abs(x(dates[index]) - pointer[0])) index = i;
+    centers.forEach((date, i) => {
+      if (Math.abs(x(date) - pointer[0]) < Math.abs(x(centers[index]) - pointer[0])) index = i;
     });
 
     let found: Hover | null = null;
     let distance = HOVER_DISTANCE;
     for (const { key, counts } of lines) {
-      const pointAt = (i: number): Point => [x(dates[i]), y(counts[i])];
+      const pointAt = (i: number): Point => [x(centers[i]), y(counts[i])];
       const previous = pointAt(Math.max(0, index - 1));
-      const next = pointAt(Math.min(dates.length - 1, index + 1));
+      const next = pointAt(Math.min(centers.length - 1, index + 1));
       const lineDistance = Math.min(
         getSegmentDistance(pointer, previous, pointAt(index)),
         getSegmentDistance(pointer, pointAt(index), next),
@@ -159,6 +165,9 @@ export function TimeChart({
   }
 
   const timeTicks = getTimeTicks(x, Math.max(2, Math.floor(width / TICK_WIDTH)));
+  function isClearOfButtons(tick: Date): boolean {
+    return x(tick) >= BUTTON_WIDTH + HALF_LABEL && x(tick) <= width - BUTTON_WIDTH - HALF_LABEL;
+  }
 
   // The hovered line is drawn last, over the others.
   const hovered = lines.find(({ key }) => key === hover?.key);
@@ -206,7 +215,7 @@ export function TimeChart({
             </g>
           ))}
 
-          {timeTicks.ticks.map((tick) => (
+          {timeTicks.ticks.filter(isClearOfButtons).map((tick) => (
             <text key={tick.getTime()} x={x(tick)} y={height - 6} textAnchor="middle" fill="currentColor">
               {timeTicks.format(tick)}
             </text>
@@ -249,30 +258,32 @@ export function TimeChart({
           )}
 
           {hovered && hover?.index != null && (
-            <circle cx={x(dates[hover.index])} cy={y(hovered.counts[hover.index])} r={3} fill={HIGHLIGHT_COLOR} />
+            <circle cx={x(centers[hover.index])} cy={y(hovered.counts[hover.index])} r={3} fill={HIGHLIGHT_COLOR} />
           )}
         </svg>
       )}
 
       {hovered && hover?.index != null && (
         <HoverNote
-          x={x(dates[hover.index])}
+          x={x(centers[hover.index])}
           y={y(hovered.counts[hover.index])}
           // On the side with more room
-          onLeft={x(dates[hover.index]) > width / 2}
+          onLeft={x(centers[hover.index]) > width / 2}
           label={hovered.label}
           bin={formatBin(bins[hover.index])}
           count={hovered.counts[hover.index]}
         />
       )}
 
-      {/* On both sides of the time axis, only when there are dates to move to */}
+      {/* On both sides of the time axis, only when there are dates to move to.
+          Never disabled: Bootstrap lets clicks on disabled buttons through, to
+          the chart, where they would stop the move. Clicks during a gesture do
+          nothing. */}
       {navigation.canMoveLeft && (
         <button
           type="button"
           className="btn btn-sm btn-ghost position-absolute bottom-0 start-0 d-flex p-1"
           aria-label="Earlier dates"
-          disabled={busy}
           onClick={() => navigation.moveBy(-1)}
         >
           <PiCaretLeft size={14} />
@@ -283,7 +294,6 @@ export function TimeChart({
           type="button"
           className="btn btn-sm btn-ghost position-absolute bottom-0 end-0 d-flex p-1"
           aria-label="Later dates"
-          disabled={busy}
           onClick={() => navigation.moveBy(1)}
         >
           <PiCaretRight size={14} />
