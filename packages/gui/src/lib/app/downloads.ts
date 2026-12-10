@@ -3,11 +3,9 @@ const RELEASES_URL = "https://github.com/echo-observatory/corpus-query-tool/rele
 
 // The systems binaries are built for, and their archives (see
 // .github/actions/build-binary)
-const PLATFORMS = [
-  { label: "Windows", file: "windows-x64.zip" },
-  { label: "macOS (Apple silicon)", file: "macos-arm64.tar.gz" },
-  { label: "Linux", file: "linux-x64.tar.gz" },
-];
+// TODO: Restore Windows ("windows-x64.zip") and macOS ("macos-arm64.tar.gz"),
+// with their CI builds
+const PLATFORMS = [{ label: "Linux", file: "linux-x64.tar.gz" }];
 
 export const MCP_SERVER_DOWNLOADS = PLATFORMS.map(({ label, file }) => ({
   label,

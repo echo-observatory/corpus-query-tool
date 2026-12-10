@@ -236,6 +236,7 @@ Both run on each push to `main`, and only build what a new version brings.
 - File names have no version:
   `https://github.com/echo-observatory/corpus-query-tool/releases/latest/download/<file>`
   always gives the latest.
-- Binaries: Linux x64, macOS arm64 (ad-hoc signature), Windows x64 (unsigned),
-  as `.tar.gz` (`.zip` on Windows). Bundles are built once, on Linux.
+- Binaries: Linux x64 only for now, as `.tar.gz`. macOS and Windows builds
+  are disabled: they often fail, and unsigned binaries likely do not run.
+  Bundles are built once, on Linux.
 - GitHub Pages must deploy from GitHub Actions (repository settings).
