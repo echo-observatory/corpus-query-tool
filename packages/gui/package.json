@@ -1,6 +1,6 @@
 {
   "name": "@corpus-query-tool/gui",
-  "version": "0.0.1-alpha.2",
+  "version": "0.0.1-alpha.3",
   "private": true,
   "description": "Read-only GUI showing one query and its result",
   "type": "module",
