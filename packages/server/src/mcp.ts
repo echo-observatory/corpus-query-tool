@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 
 import { type Engine, type PublicGui, type Query, formatForAgents } from "@corpus-query-tool/engine-api";
+import { version } from "@corpus-query-tool/server/package.json";
 
 // Some agents do not get the instructions of servers, or forget them: each tool
 // also tells how to use links.
@@ -60,7 +61,7 @@ export function createMcpServer(
   if (update?.otherRelease !== undefined) instructions.push(UPDATE_INSTRUCTIONS);
 
   const mcp = new McpServer(
-    { name: "corpus-query-tool", version: "0.0.0" },
+    { name: "corpus-query-tool", version },
     { capabilities: { tools: {} }, instructions: instructions.length > 0 ? instructions.join("\n\n") : undefined },
   );
 

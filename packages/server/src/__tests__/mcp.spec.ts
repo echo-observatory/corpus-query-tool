@@ -2,6 +2,8 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it } from "vitest";
 
+import { version } from "@corpus-query-tool/server/package.json";
+
 import { type CorpusUpdate, createMcpServer } from "../mcp";
 import { echoEngine } from "./utils";
 
@@ -14,6 +16,10 @@ async function connect(guiUrl?: string, update?: CorpusUpdate): Promise<Client> 
 }
 
 describe("createMcpServer", () => {
+  it("gives the version of the server package", async () => {
+    expect((await connect()).getServerVersion()).toEqual({ name: "corpus-query-tool", version });
+  });
+
   it("lists the engine's tools", async () => {
     const client = await connect();
     expect(await client.listTools()).toEqual({
