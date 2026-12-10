@@ -1,10 +1,11 @@
-import { useMemo } from "react";
+import { utcFormat } from "d3-time-format";
+import { useMemo, useState } from "react";
 
 import { MAX_TOP, SCALES, type ToolParams, type ToolResult, checkScale } from "@corpus-query-tool/engine";
 import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
 import type { Release } from "../../lib/app/engine";
-import { type Line, TimeChart } from "./TimeChart";
+import { type Hover, type Line, TimeChart } from "./TimeChart";
 
 type Params = ToolParams<"claims_time_series">;
 type Series = ToolResult<"claims_time_series">["series"][number];
@@ -19,6 +20,20 @@ const SCALE_LABELS: Record<string, string> = {
   month: "Months",
   quarter: "Quarters",
   year: "Years",
+};
+
+// Keys of lines: values cannot clash with the total.
+const TOTAL_KEY = "total";
+function getKey({ value }: Series): string {
+  return `value:${value}`;
+}
+
+const FORMATS: Record<string, (date: Date) => string> = {
+  day: utcFormat("%b %-d, %Y"),
+  week: utcFormat("Week of %b %-d, %Y"),
+  month: utcFormat("%B %Y"),
+  quarter: (date) => `Q${Math.floor(date.getUTCMonth() / 3) + 1} ${date.getUTCFullYear()}`,
+  year: utcFormat("%Y"),
 };
 
 const TOPS = Array.from({ length: MAX_TOP }, (_, index) => index + 1);
@@ -78,12 +93,18 @@ export function TimeSeries({
     change({ hide });
   }
 
+  // The hovered line, in the chart or in the legend
+  const [hover, setHover] = useState<Hover | null>(null);
+
   // The total first, so that the values are drawn over it. Hidden ones have
   // no counts.
+  const totalLabel = "All selected claims";
   const lines: Line[] = [];
-  if (counts) lines.push({ key: "total", color: TOTAL_COLOR, counts, strong: true });
+  if (counts) lines.push({ key: TOTAL_KEY, label: totalLabel, color: TOTAL_COLOR, counts, strong: true });
   for (const item of series) {
-    if (item.counts) lines.push({ key: String(item.value), color: SERIES_COLOR, counts: item.counts });
+    if (!item.counts) continue;
+    const label = getValueLabel(params.group_by, item);
+    lines.push({ key: getKey(item), label, color: SERIES_COLOR, counts: item.counts });
   }
 
   const notCounted: string[] = [];
@@ -140,7 +161,15 @@ export function TimeSeries({
       </div>
 
       <div className="flex-shrink-0 p-3" style={{ height: "60%" }}>
-        <TimeChart bins={bins} lines={lines} from={params.from} to={params.to} />
+        <TimeChart
+          bins={bins}
+          lines={lines}
+          from={params.from}
+          to={params.to}
+          formatBin={(bin) => FORMATS[params.scale](new Date(bin))}
+          hover={hover}
+          onHover={setHover}
+        />
       </div>
 
       <div className="flex-grow-1 overflow-auto border-top p-3">
@@ -150,19 +179,23 @@ export function TimeSeries({
           style={{ columns: "12rem", columnGap: "1rem" }}
         >
           <LegendItem
-            label="All selected claims"
+            label={totalLabel}
             claims={total - undated - out_of_range}
             checked={params.total}
             onChange={() => change({ total: !params.total })}
+            highlighted={hover?.key === TOTAL_KEY}
+            onHover={(hovered) => setHover(hovered ? { key: TOTAL_KEY, index: null } : null)}
             strong
           />
           {series.map((item) => (
             <LegendItem
-              key={String(item.value)}
+              key={getKey(item)}
               label={getValueLabel(params.group_by, item)}
               claims={item.claims}
               checked={item.counts !== undefined}
               onChange={() => toggle(String(item.value))}
+              highlighted={hover?.key === getKey(item)}
+              onHover={(hovered) => setHover(hovered ? { key: getKey(item), index: null } : null)}
             />
           ))}
         </ul>
@@ -180,17 +213,22 @@ function LegendItem({
   claims,
   checked,
   onChange,
+  highlighted,
+  onHover,
   strong,
 }: {
   label: string;
   claims: number;
   checked: boolean;
   onChange: () => void;
+  // When its line is hovered
+  highlighted: boolean;
+  onHover: (hovered: boolean) => void;
   strong?: boolean;
 }) {
   return (
-    <li style={{ breakInside: "avoid" }}>
-      <label className="d-flex gap-2 py-1">
+    <li style={{ breakInside: "avoid" }} onMouseEnter={() => onHover(true)} onMouseLeave={() => onHover(false)}>
+      <label className={`d-flex gap-2 py-1 ${highlighted ? "text-primary" : ""}`}>
         <input type="checkbox" className="form-check-input flex-shrink-0" checked={checked} onChange={onChange} />
         <span className="lh-sm">
           <span className={`d-block ${strong ? "fw-bold" : ""}`}>{label}</span>
