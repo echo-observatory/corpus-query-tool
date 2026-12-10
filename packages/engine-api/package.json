@@ -1,6 +1,6 @@
 {
   "name": "@corpus-query-tool/engine-api",
-  "version": "0.0.1-alpha.0",
+  "version": "0.0.1-alpha.1",
   "description": "Stable API between engines and the programs that run them",
   "main": "dist/corpus-query-tool-engine-api.cjs.js",
   "module": "dist/corpus-query-tool-engine-api.esm.js",

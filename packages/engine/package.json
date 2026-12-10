@@ -1,6 +1,6 @@
 {
   "name": "@corpus-query-tool/engine",
-  "version": "0.0.1-alpha.0",
+  "version": "0.0.1-alpha.1",
   "description": "Answers corpus queries. Pure logic: no IO.",
   "main": "dist/corpus-query-tool-engine.cjs.js",
   "module": "dist/corpus-query-tool-engine.esm.js",
@@ -25,7 +25,7 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "@corpus-query-tool/engine-api": "^0.0.1-alpha.0",
+    "@corpus-query-tool/engine-api": "^0.0.1-alpha.1",
     "@corpus-query-tool/map-graph": "^0.0.1-alpha.0",
     "@std/csv": "npm:@jsr/std__csv@^1.0.6",
     "d3-time": "^3.1.1",
