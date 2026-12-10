@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 
 import { type ToolName, type ToolResponse, isResultOf } from "@corpus-query-tool/engine";
 import type { Query } from "@corpus-query-tool/engine-api";
@@ -27,11 +27,8 @@ export function ViewPanel({
   response,
   highlight,
   onQueryChange,
-  actions,
 }: ViewProps & {
   highlight: Highlight | null;
-  // Shown last, e.g. to go to the filters
-  actions?: ReactNode;
 }) {
   const highlighted = useHighlightedClaims(release.engine, highlight);
   const [chosenStep, setStep] = useState<Step>("claims");
@@ -59,10 +56,11 @@ export function ViewPanel({
             </button>
           ))}
         </div>
-        <div className="d-flex gap-2 ms-auto">
+        {/* Stretched: without its label, on narrow pages, the button would be
+            lower than the steps. */}
+        <div className="d-flex gap-2 ms-auto align-self-stretch">
           {/* The query as the engine ran it: an agent gets the same result. */}
           {response.ok && <AgentButton query={response.query} />}
-          {actions}
         </div>
       </div>
 

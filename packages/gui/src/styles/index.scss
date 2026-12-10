@@ -215,6 +215,12 @@ $bar-height: calc(
   min-height: $bar-height;
 }
 
+// A bar under a panel, such as its actions
+.bar-bottom {
+  border-bottom: 0;
+  border-top: var(--bs-border-width) solid var(--bs-border-color);
+}
+
 // The second level of the header: the tool, under the corpus.
 .tool-band {
   background: $gray-800;
@@ -224,18 +230,50 @@ $bar-height: calc(
   }
 }
 
+// On narrow pages, the filters and the claims as tabs, at the bottom of the
+// tool band: the active one has the background of the panel under it, to
+// which it leads (see Root.tsx).
+.panel-tabs {
+  display: flex;
+
+  // The tab goes on under the buttons beside it, down to the panel. Its icon
+  // stays in line with them: centered on them, over a line at their bottom.
+  .panel-tab {
+    display: flex;
+    padding: 0 $spacer * 0.5 $spacer;
+    border: var(--bs-border-width) solid $light;
+    border-bottom: 0;
+    background: transparent;
+    color: $gray-300;
+
+    &:hover {
+      color: $white;
+    }
+
+    &.active {
+      border-color: transparent;
+      color: $body-color;
+    }
+  }
+
+  .panel-tab-icon {
+    display: flex;
+    align-items: center;
+    border-bottom: var(--bs-border-width) solid color-mix(in srgb, currentColor 40%, transparent);
+  }
+
+  .panel-tab-filters.active {
+    background: $body-bg;
+  }
+
+  .panel-tab-claims.active {
+    background: $white;
+  }
+}
+
 // The filters need no more: the result takes the rest of the width (see Root.tsx).
 .query-panel {
   width: 26rem;
-}
-
-// Says that a form has values that are not applied yet (see QueryForm.tsx and Root.tsx).
-.dirty-dot {
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  background: currentColor;
-  vertical-align: middle;
 }
 
 // Two columns, not too far apart (see HomePage.tsx).

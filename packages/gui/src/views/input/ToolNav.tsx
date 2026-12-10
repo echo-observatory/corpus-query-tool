@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { PiCaretDown, PiHouse } from "react-icons/pi";
 
 import type { ReleaseEngine } from "@corpus-query-tool/engine";
@@ -20,9 +20,18 @@ const HOME_HREF = "#";
 /**
  * Picks the tool, after the home page, set apart: it sets both the filters and
  * the result. Links in a row, or on narrow pages, a button that opens the list
- * of tools.
+ * of tools, then the children.
  */
-export function ToolNav({ engine, query }: { engine: ReleaseEngine; query: Query | null }) {
+export function ToolNav({
+  engine,
+  query,
+  children,
+}: {
+  engine: ReleaseEngine;
+  query: Query | null;
+  // Shown after the tool, on narrow pages only
+  children?: ReactNode;
+}) {
   const narrow = useNarrow();
   const [open, setOpen] = useState(false);
   const tools = listTools(engine);
@@ -57,9 +66,10 @@ export function ToolNav({ engine, query }: { engine: ReleaseEngine; query: Query
   }
 
   return (
-    <div className="d-flex gap-2 p-3">
+    // Without bottom padding: the children can reach the panel under the band.
+    <div className="d-flex gap-2 px-3 pt-3">
       <a
-        className={`btn btn-outline-light d-flex align-items-center${home ? " active" : ""}`}
+        className={`btn btn-outline-light d-flex align-items-center mb-3${home ? " active" : ""}`}
         aria-current={home ? "page" : undefined}
         aria-label="Home"
         title="Home"
@@ -69,7 +79,7 @@ export function ToolNav({ engine, query }: { engine: ReleaseEngine; query: Query
       </a>
       <button
         type="button"
-        className="btn btn-outline-light d-flex align-items-center gap-2 flex-grow-1 text-start overflow-hidden"
+        className="btn btn-outline-light d-flex align-items-center gap-2 flex-grow-1 mb-3 text-start overflow-hidden"
         onClick={() => setOpen(true)}
       >
         <span className="flex-grow-1 text-truncate">
@@ -78,6 +88,7 @@ export function ToolNav({ engine, query }: { engine: ReleaseEngine; query: Query
         </span>
         <PiCaretDown className="flex-shrink-0" />
       </button>
+      {children}
       <Modal open={open} onClose={() => setOpen(false)} title="Tools">
         <div className="list-group">
           {tools.map(({ name, title, summary }) => (

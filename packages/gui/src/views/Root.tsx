@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { PiChatsCircle, PiFunnel, PiFunnelFill } from "react-icons/pi";
 
 import type { ToolName, ToolResponse } from "@corpus-query-tool/engine";
 import { type Query, decodeLink, encodeLink } from "@corpus-query-tool/engine-api";
@@ -47,8 +48,6 @@ export function Root() {
   const narrow = useNarrow();
   // On narrow pages, the filters show instead of the result while edited.
   const [editing, setEditing] = useState(false);
-  // Whether the form has values that are not applied yet
-  const [formDirty, setFormDirty] = useState(false);
   // A public link from another release: its query could give another result
   // here.
   const otherRelease =
@@ -116,13 +115,6 @@ export function Root() {
   // The canonical query shows the defaults. An invalid query is shown as
   // given, to be fixed.
   const canonicalQuery = response?.ok ? response.query : null;
-  // On narrow pages, the result and the filters lead to each other, with a
-  // button at the same place.
-  const resultButton = narrow && (
-    <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setEditing(false)}>
-      Result
-    </button>
-  );
   const filtersPanel = (
     <QueryForm
       engine={engine}
@@ -130,31 +122,42 @@ export function Root() {
       onHighlight={setHighlight}
       query={canonicalQuery ?? link.query}
       onSubmit={() => setEditing(false)}
-      onDirtyChange={setFormDirty}
-      actions={resultButton}
     />
   );
-  const filtersButton = narrow && (
-    <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setEditing(true)}>
-      Filters ({countFilters(canonicalQuery ?? link.query)})
-      {formDirty && (
-        <>
-          <span className="dirty-dot ms-1" />
-          <span className="visually-hidden">, changes not applied</span>
-        </>
-      )}
-    </button>
+  // On narrow pages, the filters and the claims are tabs, after the tool.
+  const filtered = countFilters(canonicalQuery ?? link.query) > 0;
+  const panelTabs = narrow && (
+    <div className="panel-tabs" role="tablist" aria-label="Panel">
+      <button
+        type="button"
+        role="tab"
+        className={`panel-tab panel-tab-filters${editing ? " active" : ""}`}
+        aria-selected={editing}
+        aria-label={filtered ? "Filters, some set" : "Filters"}
+        title="Filters"
+        onClick={() => setEditing(true)}
+      >
+        <span className="panel-tab-icon">{filtered ? <PiFunnelFill /> : <PiFunnel />}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        className={`panel-tab panel-tab-claims${editing ? "" : " active"}`}
+        aria-selected={!editing}
+        aria-label="Claims"
+        title="Claims"
+        onClick={() => setEditing(false)}
+      >
+        <span className="panel-tab-icon">
+          <PiChatsCircle />
+        </span>
+      </button>
+    </div>
   );
   const resultPanel = (
     <section className="flex-grow-1 d-flex flex-column overflow-hidden bg-white">
       {response ? (
-        <ViewPanel
-          release={release}
-          response={response}
-          highlight={highlight}
-          onQueryChange={changeQuery}
-          actions={filtersButton}
-        />
+        <ViewPanel release={release} response={response} highlight={highlight} onQueryChange={changeQuery} />
       ) : (
         <p className="p-3">Running the query...</p>
       )}
@@ -165,7 +168,9 @@ export function Root() {
   if (!narrow) {
     body = (
       <main className="d-flex flex-grow-1 overflow-hidden">
-        <section className="query-panel flex-shrink-0 border-end overflow-auto">{filtersPanel}</section>
+        <section className="query-panel flex-shrink-0 border-end d-flex flex-column overflow-hidden">
+          {filtersPanel}
+        </section>
         {resultPanel}
       </main>
     );
@@ -174,7 +179,9 @@ export function Root() {
     // while hidden. The map does not: sigma needs a container with a size.
     body = (
       <main className="d-flex flex-column flex-grow-1 overflow-hidden">
-        <section className={`flex-grow-1 overflow-auto${editing ? "" : " d-none"}`}>{filtersPanel}</section>
+        <section className={`flex-grow-1 flex-column overflow-hidden ${editing ? "d-flex" : "d-none"}`}>
+          {filtersPanel}
+        </section>
         {!editing && resultPanel}
       </main>
     );
@@ -184,7 +191,9 @@ export function Root() {
     <div className="d-flex flex-column vh-100">
       {IS_DEMO && <DemoBanner />}
       <AppHeader id={release.manifest.corpus.id} title={release.manifest.corpus.name} local={release.local}>
-        <ToolNav engine={engine} query={link.query} />
+        <ToolNav engine={engine} query={link.query}>
+          {panelTabs}
+        </ToolNav>
       </AppHeader>
       {body}
     </div>

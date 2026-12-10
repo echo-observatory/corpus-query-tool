@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { countFilters, sameParams } from "../filters";
+import { changedParams, countFilters } from "../filters";
 
 describe("countFilters", () => {
   it("counts the filters that are set, and nothing else", () => {
@@ -12,17 +12,21 @@ describe("countFilters", () => {
   });
 });
 
-describe("sameParams", () => {
+describe("changedParams", () => {
   const defaults = { sort: "-date", offset: 0, actor: [] };
 
   it("ignores empty values, defaults, order and types", () => {
     expect(
-      sameParams({ cluster: [0, 1], sort: "-date", offset: 0, actor: [], q: "" }, { cluster: ["0", "1"] }, defaults),
-    ).toBe(true);
+      changedParams({ cluster: [0, 1], sort: "-date", offset: 0, actor: [], q: "" }, { cluster: ["0", "1"] }, defaults),
+    ).toEqual([]);
   });
 
-  it("sees a changed value", () => {
-    expect(sameParams({ sort: "date" }, {}, defaults)).toBe(false);
-    expect(sameParams({ cluster: ["0"] }, { cluster: ["0", "1"] }, defaults)).toBe(false);
+  it("names the changed values", () => {
+    expect(changedParams({ sort: "date" }, {}, defaults)).toEqual(["sort"]);
+    expect(changedParams({ q: "a", cluster: ["0"] }, { cluster: ["0", "1"], actor: ["x"] }, defaults)).toEqual([
+      "actor",
+      "cluster",
+      "q",
+    ]);
   });
 });

@@ -1,10 +1,10 @@
-import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { PiBracketsCurly, PiFunnel, PiX } from "react-icons/pi";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { PiArrowCounterClockwise, PiBracketsCurly, PiFunnel, PiTrash } from "react-icons/pi";
 
 import type { ReleaseEngine } from "@corpus-query-tool/engine";
 import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
-import { countFilters, sameParams } from "../../lib/input/filters";
+import { changedParams, countFilters } from "../../lib/input/filters";
 import type { OnHighlight } from "../../lib/input/highlight";
 import { ClearableInput } from "../widgets/ClearableInput";
 import { ModalLink } from "../widgets/ModalLink";
@@ -50,11 +50,16 @@ function readParams(form: HTMLFormElement, query: Query): Query["params"] {
   return params;
 }
 
+// Said after the label of a field whose value is not applied yet
+function NotApplied({ changed }: { changed: boolean }) {
+  return changed && <span className="small text-body-secondary ms-2">not applied</span>;
+}
+
 /**
- * Edits the filters of the query, under a bar as the result has: they are the
- * same for all tools. Submitting it opens the new query, as a new entry of the
- * browser history. Its buttons stay in the bar, whatever the size of the
- * fields, and say when values are not applied yet.
+ * Edits the filters of the query: they are the same for all tools. Submitting
+ * it opens the new query, as a new entry of the browser history. Its buttons
+ * stay in a bar under the fields, whatever their size, and the fields whose
+ * values are not applied yet say so.
  */
 export function QueryForm({
   engine,
@@ -62,18 +67,12 @@ export function QueryForm({
   onHighlight,
   query,
   onSubmit,
-  onDirtyChange,
-  actions,
 }: {
   engine: ReleaseEngine;
   clusterColors: Map<number, string>;
   onHighlight: OnHighlight;
   query: Query;
   onSubmit: () => void;
-  // Called when the form gets or loses values that are not applied
-  onDirtyChange: (dirty: boolean) => void;
-  // Shown last in the bar, e.g. to go back to the result
-  actions?: ReactNode;
 }) {
   // Only the params that the tool has in this corpus: a corpus without dates
   // has no date filters.
@@ -104,19 +103,17 @@ export function QueryForm({
   const [edits, setEdits] = useState(0);
   const onEdit = () => setEdits((count) => count + 1);
   // Remounts the fields, to drop their values.
-  const [clears, setClears] = useState(0);
-  const [dirty, setDirty] = useState(false);
+  const [resets, setResets] = useState(0);
+  // The params whose values are not applied yet
+  const [changed, setChanged] = useState<string[]>([]);
   const [filled, setFilled] = useState(false);
 
   useEffect(() => {
     if (!form.current) return;
     const params = readParams(form.current, query);
-    setDirty(!sameParams(params, query.params, defaults));
+    setChanged(changedParams(params, query.params, defaults));
     setFilled(countFilters({ tool: query.tool, params }) > 0);
-  }, [edits, clears, shown, query, defaults]);
-
-  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
-  useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
+  }, [edits, resets, shown, query, defaults]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -127,44 +124,30 @@ export function QueryForm({
     onSubmit();
   }
 
-  function clear() {
-    setClearedFor(query);
-    setClears((count) => count + 1);
+  function reset(cleared: boolean) {
+    setClearedFor(cleared ? query : null);
+    setResets((count) => count + 1);
   }
 
+  const isChanged = (name: string) => changed.includes(name);
+
   return (
-    <form ref={form} onSubmit={submit} onChange={onEdit}>
+    <form ref={form} className="flex-grow-1 d-flex flex-column overflow-hidden" onSubmit={submit} onChange={onEdit}>
       <div className="bar">
-        <strong className="flex-grow-1">Filters</strong>
-        <button
-          type="button"
-          className="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
-          title="Empty the fields, without applying"
-          aria-label="Clear"
-          disabled={!filled}
-          onClick={clear}
-        >
-          <PiX />
-          {/* Narrow pages need the room for the other buttons. */}
-          <span className="d-none d-md-inline">Clear</span>
-        </button>
-        <button type="submit" className="btn btn-sm btn-primary d-flex align-items-center gap-1" disabled={!dirty}>
-          <PiFunnel />
-          Apply filters
-          {dirty && (
-            <>
-              <span className="dirty-dot" />
-              <span className="visually-hidden">, changes not applied</span>
-            </>
-          )}
-        </button>
-        {actions}
+        <strong>Filters</strong>
       </div>
+
       {/* The key resets the fields when the query changes, e.g. from the map. */}
-      <div className="d-flex flex-column gap-3 p-3" key={`${encodeLink({ query: shown })} ${clears}`}>
+      <div
+        className="flex-grow-1 overflow-auto d-flex flex-column gap-3 p-3"
+        key={`${encodeLink({ query: shown })} ${resets}`}
+      >
         <div>
           <div className="form-label d-flex align-items-baseline justify-content-between">
-            <label htmlFor="filter-q">Full-text search</label>
+            <label htmlFor="filter-q">
+              Full-text search
+              <NotApplied changed={isChanged("q")} />
+            </label>
             <span className="small">
               <ModalLink icon={<PiBracketsCurly />} label="Syntax" title="Full-text search syntax">
                 <SearchSyntax />
@@ -177,6 +160,7 @@ export function QueryForm({
         <div>
           <label htmlFor="filter-actor" className="form-label">
             Actors
+            <NotApplied changed={isChanged("actor")} />
           </label>
           <ActorSelect engine={engine} onHighlight={onHighlight} query={shown} onChange={onEdit} />
         </div>
@@ -184,6 +168,7 @@ export function QueryForm({
         <div>
           <label htmlFor="filter-cluster" className="form-label">
             Clusters
+            <NotApplied changed={isChanged("cluster")} />
           </label>
           <ClusterSelect
             engine={engine}
@@ -196,7 +181,10 @@ export function QueryForm({
 
         {/* Only agents set zones: the form can only remove them. */}
         <div>
-          <span className="form-label d-block">Zones</span>
+          <span className="form-label d-block">
+            Zones
+            <NotApplied changed={isChanged("zone")} />
+          </span>
           <ZoneField zones={Array.isArray(zones) ? zones.map(String) : []} onChange={onEdit} />
         </div>
 
@@ -205,6 +193,7 @@ export function QueryForm({
             <div className="col">
               <label htmlFor="filter-from" className="form-label">
                 From
+                <NotApplied changed={isChanged("from")} />
               </label>
               <input
                 id="filter-from"
@@ -217,6 +206,7 @@ export function QueryForm({
             <div className="col">
               <label htmlFor="filter-to" className="form-label">
                 To
+                <NotApplied changed={isChanged("to")} />
               </label>
               <input
                 id="filter-to"
@@ -228,6 +218,37 @@ export function QueryForm({
             </div>
           </div>
         )}
+      </div>
+
+      <div className="bar bar-wrap bar-bottom justify-content-end">
+        <button
+          type="button"
+          className="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
+          title="Empty all the fields, without applying"
+          disabled={!filled}
+          onClick={() => reset(true)}
+        >
+          <PiTrash />
+          Clear all
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
+          title="Give the fields back the values of the applied filters"
+          disabled={changed.length === 0}
+          onClick={() => reset(false)}
+        >
+          <PiArrowCounterClockwise />
+          Undo changes
+        </button>
+        <button
+          type="submit"
+          className="btn btn-sm btn-primary d-flex align-items-center gap-1"
+          disabled={changed.length === 0}
+        >
+          <PiFunnel />
+          Apply filters
+        </button>
       </div>
     </form>
   );
