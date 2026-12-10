@@ -42,12 +42,6 @@ jobs:
     needs: check
     if: needs.check.outputs.publish == 'true'
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     env:
       VITE_DEMO: "true"
     steps:
@@ -60,8 +54,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: .dev/release
-      - id: deploy
-        uses: actions/deploy-pages@v5
       # The MCP bundle runs on the Node of the AI app, on every OS: built once.
       - run: |
           id=$(node -p 'require("./.dev/release/manifest.json").corpus.id')
@@ -71,6 +63,21 @@ jobs:
         with:
           name: demo-binary-mcpb
           path: archives
+
+  # In its own job: deploy-pages may not list an artifact uploaded in the same
+  # second, and a rerun of this job alone uploads no second one.
+  pages:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
 
   binaries:
     needs: release
@@ -98,7 +105,7 @@ jobs:
 
   # Last: its versions say that the demo is published.
   preview:
-    needs: binaries
+    needs: [pages, binaries]
     runs-on: ubuntu-latest
     permissions:
       contents: write
