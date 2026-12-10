@@ -83,6 +83,10 @@ export function TimeSeries({
     return { groups: properties.group_by.enum, wholeRange: properties.range.default };
   }, [release]);
 
+  // Scales with too many periods over the range give an error. Checking them
+  // takes time: not on each hover.
+  const scales = useMemo(() => SCALES.filter((scale) => checkScale(scale, params.range) === null), [params.range]);
+
   // Like the sort of claims, changes apply at once.
   function change(changed: Partial<Query["params"]>) {
     const query = { tool: "claims_time_series", params: { ...params, ...changed } };
@@ -169,9 +173,8 @@ export function TimeSeries({
             value={params.scale}
             onChange={(event) => change({ scale: event.target.value })}
           >
-            {/* Scales with too many periods over the range give an error. */}
             {SCALES.map((scale) => (
-              <option key={scale} value={scale} disabled={checkScale(scale, params.range) !== null}>
+              <option key={scale} value={scale} disabled={!scales.includes(scale)}>
                 {SCALE_LABELS[scale]}
               </option>
             ))}
@@ -180,9 +183,7 @@ export function TimeSeries({
       </div>
 
       <div className="flex-shrink-0 p-3" style={{ height: "60%" }}>
-        {/* A new range starts without the zoom of the previous one. */}
         <TimeChart
-          key={params.range}
           bins={bins}
           range={params.range.split(",") as [string, string]}
           limits={wholeRange.split(",") as [string, string]}
