@@ -39,8 +39,11 @@ export function defineTool<
 >(tool: {
   name: Name;
   description: string;
-  // Only the params of this tool
-  params: Params;
+  // Only in a corpus with dates
+  datedOnly?: boolean;
+  // Only the params of this tool. They can depend on the corpus, such as the
+  // values they accept or their defaults.
+  params: (corpus: Corpus) => Params;
   // The params of this tool that only exist in a corpus with dates
   datedParams?: DatedParams;
   // Describes the selected claims. Dated params are undefined in a corpus
@@ -56,17 +59,18 @@ export function defineTool<
   type CanonicalParams = Filters &
     z.output<z.ZodObject<Params>> & { [K in keyof DatedParams]?: z.output<DatedParams[K]> };
 
-  const schema = z.strictObject({ ...FILTERS, ...tool.datedParams, ...tool.params });
-  const undatedSchema = z.strictObject({ ...FILTERS, ...tool.params }).omit(DATE_FILTERS);
-
   function schemaOf(corpus: Corpus) {
-    return corpus.dated ? schema : undatedSchema;
+    const params = tool.params(corpus);
+    if (corpus.dated) return z.strictObject({ ...FILTERS, ...tool.datedParams, ...params });
+    return z.strictObject({ ...FILTERS, ...params }).omit(DATE_FILTERS);
   }
 
   return {
     name: tool.name,
-    // Read only by the type ToolInput.
-    params: schema,
+    datedOnly: tool.datedOnly ?? false,
+    // Only a type, for ToolInput: the params as callers send them, in a corpus
+    // with dates. The schema itself depends on the corpus.
+    input: {} as z.input<z.ZodObject<typeof FILTERS & DatedParams & Params, z.core.$strict>>,
     define(corpus: Corpus): ToolDefinition {
       return {
         name: tool.name,

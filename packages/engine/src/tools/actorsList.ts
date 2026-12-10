@@ -35,10 +35,10 @@ export const actorsList = defineTool({
     "Lists the actors of the claims that match all filters, page by page, the actors with the most claims first. " +
     "Returns their number and at most `limit` actors, each with its id, name, kind and number of selected claims. " +
     "Use their ids in the actor filter. Names are not merged: the same actor can appear under several names.",
-  params: {
+  params: () => ({
     name: substring().describe("Words to find in the name of actors, case-insensitive."),
     ...pageParams("actors"),
-  },
+  }),
   execute: (_corpus, selection, { name, offset, limit }) => {
     let counts = countActors(selection);
     if (name !== undefined) {

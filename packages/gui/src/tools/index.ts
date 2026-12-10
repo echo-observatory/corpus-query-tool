@@ -3,6 +3,7 @@ import type { ReleaseEngine, ToolName } from "@corpus-query-tool/engine";
 import { actorsList } from "./actors_list";
 import { claimsList } from "./claims_list";
 import { claimsMap } from "./claims_map";
+import { claimsTimeSeries } from "./claims_time_series";
 import type { ToolView } from "./tool";
 
 // One view per tool of the engine: a new tool does not build without its own.
@@ -11,6 +12,7 @@ export const TOOL_VIEWS: { [N in ToolName]: ToolView<N> } = {
   claims_map: claimsMap,
   claims_list: claimsList,
   actors_list: actorsList,
+  claims_time_series: claimsTimeSeries,
 };
 
 /**

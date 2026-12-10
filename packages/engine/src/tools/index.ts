@@ -1,8 +1,7 @@
-import type { z } from "zod";
-
 import { actorsList } from "./actorsList";
 import { claimsList } from "./claimsList";
 import { claimsMap } from "./claimsMap";
+import { claimsTimeSeries } from "./claimsTimeSeries";
 import type { ToolError, ToolSuccess } from "./tool";
 
 /**
@@ -20,6 +19,7 @@ export const TOOLS = {
   [claimsList.name]: claimsList,
   [actorsList.name]: actorsList,
   [claimsMap.name]: claimsMap,
+  [claimsTimeSeries.name]: claimsTimeSeries,
 };
 type Tools = typeof TOOLS;
 
@@ -27,7 +27,7 @@ type Tools = typeof TOOLS;
 export type ToolName = keyof Tools;
 
 // The params callers send to the tool N, before defaults.
-export type ToolInput<N extends ToolName> = z.input<Tools[N]["params"]>;
+export type ToolInput<N extends ToolName> = Tools[N]["input"];
 
 // The canonical params of the tool N, with defaults applied.
 export type ToolParams<N extends ToolName> = Extract<ReturnType<Tools[N]["run"]>, { ok: true }>["query"]["params"];

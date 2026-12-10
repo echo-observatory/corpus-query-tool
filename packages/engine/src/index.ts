@@ -41,11 +41,12 @@ export interface ReleaseEngine extends Engine {
 
 export async function createEngine(host: EngineHost): Promise<ReleaseEngine> {
   const corpus = await loadCorpus(host);
+  const tools = Object.values(TOOLS).filter((tool) => corpus.dated || !tool.datedOnly);
+  const names = tools.map((tool) => tool.name);
 
   async function runAny(query: Query): Promise<ToolResponse<ToolName>> {
-    if (!isToolName(query.tool)) {
-      const names = Object.keys(TOOLS).join(", ");
-      return { ok: false, query, error: `Unknown tool "${query.tool}". Available tools: ${names}.` };
+    if (!isToolName(query.tool) || !names.includes(query.tool)) {
+      return { ok: false, query, error: `Unknown tool "${query.tool}". Available tools: ${names.join(", ")}.` };
     }
     return TOOLS[query.tool].run(corpus, query.params);
   }
@@ -59,7 +60,7 @@ export async function createEngine(host: EngineHost): Promise<ReleaseEngine> {
   return {
     claims: new Map(corpus.claims.map((claim) => [claim.id, claim])),
     map: corpus.map,
-    describe: () => Object.values(TOOLS).map((tool) => tool.define(corpus)),
+    describe: () => tools.map((tool) => tool.define(corpus)),
     run,
     runAny,
   };

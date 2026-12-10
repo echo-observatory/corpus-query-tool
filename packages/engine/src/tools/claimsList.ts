@@ -40,7 +40,7 @@ export const claimsList = defineTool({
           "Claims without dates come last.",
       ),
   },
-  params: pageParams("claims"),
+  params: () => pageParams("claims"),
   execute: (_corpus, selection, { sort, offset, limit }) => {
     const claims = sortClaims(selection, sort);
     return { total: selection.length, claims: claims.slice(offset, offset + limit) };
