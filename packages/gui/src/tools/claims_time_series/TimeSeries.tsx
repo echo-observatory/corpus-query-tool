@@ -1,20 +1,11 @@
-import { utcFormat } from "d3-time-format";
 import { useMemo, useState } from "react";
 
-import {
-  MAX_TOP,
-  SCALES,
-  type Scale,
-  type ToolParams,
-  type ToolResult,
-  checkScale,
-  getBinEnd,
-} from "@corpus-query-tool/engine";
+import { MAX_TOP, SCALES, type Scale, type ToolParams, type ToolResult, checkScale } from "@corpus-query-tool/engine";
 import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
 import type { Release } from "../../lib/app/engine";
 import { type Hover, type Line, TimeChart } from "./TimeChart";
-import { DAY, parseDate } from "./lib/time";
+import { usePreviewResult } from "./usePreviewResult";
 
 type Params = ToolParams<"claims_time_series">;
 type Series = ToolResult<"claims_time_series">["series"][number];
@@ -23,7 +14,7 @@ type Series = ToolResult<"claims_time_series">["series"][number];
 const TOTAL_COLOR = "var(--bs-body-color)";
 const SERIES_COLOR = "var(--bs-gray-500)";
 
-const SCALE_LABELS: Record<string, string> = {
+const SCALE_LABELS: Record<Scale, string> = {
   day: "Days",
   week: "Weeks",
   month: "Months",
@@ -35,22 +26,6 @@ const SCALE_LABELS: Record<string, string> = {
 const TOTAL_KEY = "total";
 function getKey({ value }: Series): string {
   return `value:${value}`;
-}
-
-const formatDay = utcFormat("%b %-d, %Y");
-const formatDayWithoutYear = utcFormat("%b %-d");
-
-/**
- * Writes the days a bin counts, first and last included, such as "Jan 1 to Dec
- * 31, 2010": the time axis marks when bins start, not what they cover.
- */
-function formatBin(scale: Scale, bin: string): string {
-  const first = new Date(bin);
-  const last = new Date(parseDate(getBinEnd(scale, bin)) - DAY);
-
-  if (first.getTime() === last.getTime()) return formatDay(first);
-  if (first.getUTCFullYear() === last.getUTCFullYear()) return `${formatDayWithoutYear(first)} to ${formatDay(last)}`;
-  return `${formatDay(first)} to ${formatDay(last)}`;
 }
 
 const TOPS = Array.from({ length: MAX_TOP }, (_, index) => index + 1);
@@ -88,8 +63,6 @@ export function TimeSeries({
   params: Params;
   result: ToolResult<"claims_time_series">;
 }) {
-  const { total, undated, out_of_range, bins, counts, series } = result;
-
   // The fields that the tool takes in this corpus, and its whole range
   const { groups, wholeRange } = useMemo(() => {
     const definition = release.engine.describe().find(({ name }) => name === "claims_time_series")!;
@@ -110,10 +83,10 @@ export function TimeSeries({
     window.location.hash = encodeLink({ query });
   }
 
-  // A zoom leaves the scale out, so that the engine picks one for the new
-  // range. Moving keeps it, unless it gives too many periods. Without a range,
-  // it counts over the whole corpus.
-  function changeRange(range: string | null, zoomed: boolean) {
+  // The query for other dates. A zoom leaves the scale out, so that the engine
+  // picks one for the new range. Moving keeps it, unless it gives too many
+  // periods. Without a range, it counts over the whole corpus.
+  function queryForRange(range: string | null, zoomed: boolean): Query {
     const changed: Query["params"] = { ...params };
     delete changed.range;
     if (range !== null) changed.range = range;
@@ -121,8 +94,19 @@ export function TimeSeries({
     const keepsScale = !zoomed && range !== null && checkScale(params.scale, range) === null;
     if (!keepsScale) delete changed.scale;
 
-    window.location.hash = encodeLink({ query: { tool: "claims_time_series", params: changed } });
+    return { tool: "claims_time_series", params: changed };
   }
+
+  function changeRange(range: string | null, zoomed: boolean) {
+    window.location.hash = encodeLink({ query: queryForRange(range, zoomed) });
+  }
+
+  // During a gesture, the chart shows the counts of its dates, as soon as the
+  // engine gives them. They are over once the new range comes.
+  const preview = usePreviewResult(release.engine);
+  const shown = preview.preview?.base === params.range ? preview.preview : null;
+  const shownScale = shown?.params.scale ?? params.scale;
+  const { total, undated, out_of_range, bins, counts, series } = shown?.result ?? result;
 
   function toggle(value: string) {
     const hide = params.hide.includes(value)
@@ -132,16 +116,10 @@ export function TimeSeries({
   }
 
   const range = params.range.split(",") as [string, string];
+  const shownRange = (shown?.params.range ?? params.range).split(",") as [string, string];
   const limits = wholeRange.split(",") as [string, string];
   // The range is extended to whole bins: it can go beyond the corpus.
   const zoomedIn = range[0] > limits[0] || range[1] < limits[1];
-
-  // Halfway between the start of each bin and the next one
-  const centers = bins.map((bin) => {
-    const start = new Date(bin).getTime();
-    const end = new Date(getBinEnd(params.scale, bin)).getTime();
-    return new Date((start + end) / 2);
-  });
 
   // The hovered line, in the chart or in the legend
   const [hover, setHover] = useState<Hover | null>(null);
@@ -222,16 +200,18 @@ export function TimeSeries({
       <div className="flex-shrink-0 p-3" style={{ height: "60%" }}>
         <TimeChart
           bins={bins}
-          centers={centers}
+          scale={shownScale}
           range={range}
+          shownRange={shownRange}
           limits={limits}
           lines={lines}
           from={params.from}
           to={params.to}
-          formatBin={(bin) => formatBin(params.scale, bin)}
           hover={hover}
           onHover={setHover}
           onRangeChange={(first, last, zoomed) => changeRange(`${first},${last}`, zoomed)}
+          onPreview={(first, last, zoomed) => preview.request(params.range, queryForRange(`${first},${last}`, zoomed))}
+          onPreviewEnd={preview.clear}
         />
       </div>
 

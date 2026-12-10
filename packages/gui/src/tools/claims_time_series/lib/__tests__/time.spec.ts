@@ -1,7 +1,17 @@
 import { scaleUtc } from "d3-scale";
 import { describe, expect, it } from "vitest";
 
-import { DAY, type Domain, formatDate, getTimeTicks, moveDomain, parseDate, zoomDomain } from "../time";
+import {
+  DAY,
+  type Domain,
+  formatDate,
+  getTimeTicks,
+  moveDomain,
+  parseDate,
+  toDomain,
+  toRange,
+  zoomDomain,
+} from "../time";
 
 const LIMITS: Domain = [parseDate("2009-01-01"), parseDate("2010-12-31")];
 
@@ -69,5 +79,19 @@ describe("getTimeTicks", () => {
       "Dec 28, 2009",
       "Jan 11, 2010",
     ]);
+  });
+});
+
+describe("toDomain and toRange", () => {
+  it("covers the last day of the range", () => {
+    const [start, end] = toDomain(["2010-08-27", "2010-09-08"]);
+    expect(end - start).toBe(13 * DAY);
+    expect(toRange([start, end])).toEqual(["2010-08-27", "2010-09-08"]);
+  });
+
+  it("rounds to the nearest days, keeping their number", () => {
+    const [start, end] = toDomain(["2010-08-27", "2010-09-08"]);
+    expect(toRange([start - 0.4 * DAY, end - 0.4 * DAY])).toEqual(["2010-08-27", "2010-09-08"]);
+    expect(toRange([start - 1.3 * DAY, end - 1.3 * DAY])).toEqual(["2010-08-26", "2010-09-07"]);
   });
 });

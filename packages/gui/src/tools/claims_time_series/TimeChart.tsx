@@ -1,9 +1,12 @@
+import { easeCubicOut } from "d3-ease";
 import { scaleLinear } from "d3-scale";
+import { utcFormat } from "d3-time-format";
 import { type PointerEvent, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { PiCaretLeft, PiCaretRight } from "react-icons/pi";
 
-import { type Point, getSegmentDistance } from "./lib/geometry";
-import { getTimeTicks } from "./lib/time";
+import { type Scale, getBinEnd } from "@corpus-query-tool/engine";
+
+import { DAY, getTimeTicks, parseDate } from "./lib/time";
 import { useTimeNavigation } from "./useTimeNavigation";
 
 // Room at the top for the band to drag from, with the chevrons of the pointer
@@ -18,6 +21,8 @@ const HALF_LABEL = 40;
 // How close to a point the pointer must be to hover its line, in pixels
 const HOVER_DISTANCE = 24;
 const HIGHLIGHT_COLOR = "var(--bs-primary)";
+// How long the vertical axis takes to follow new counts, in milliseconds
+const AXIS_DURATION = 300;
 
 export interface Line {
   key: string;
@@ -36,6 +41,37 @@ export interface Hover {
   index: number | null;
 }
 
+type Point = [number, number];
+
+// The distance from a point to a segment from a to b, in pixels
+function getSegmentDistance([px, py]: Point, [ax, ay]: Point, [bx, by]: Point): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const length = dx * dx + dy * dy;
+  if (length === 0) return Math.hypot(px - ax, py - ay);
+
+  // Where the closest point is along the segment, from 0 at a to 1 at b
+  const along = ((px - ax) * dx + (py - ay) * dy) / length;
+  const t = Math.max(0, Math.min(1, along));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+const formatDay = utcFormat("%b %-d, %Y");
+const formatDayWithoutYear = utcFormat("%b %-d");
+
+/**
+ * Writes the days a bin counts, first and last included, such as "Jan 1 to Dec
+ * 31, 2010": the time axis marks when bins start, not what they cover.
+ */
+function formatBin(scale: Scale, bin: string): string {
+  const first = new Date(bin);
+  const last = new Date(parseDate(getBinEnd(scale, bin)) - DAY);
+
+  if (first.getTime() === last.getTime()) return formatDay(first);
+  if (first.getUTCFullYear() === last.getUTCFullYear()) return `${formatDayWithoutYear(first)} to ${formatDay(last)}`;
+  return `${formatDay(first)} to ${formatDay(last)}`;
+}
+
 // The size of an element, kept up to date when it is resized.
 function useSize(ref: RefObject<HTMLDivElement | null>): { width: number; height: number } {
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -51,38 +87,66 @@ function useSize(ref: RefObject<HTMLDivElement | null>): { width: number; height
 }
 
 /**
+ * Follows a number smoothly: when it changes, the value goes from where it is
+ * to the new number. It starts again from where it is if the number changes on
+ * the way, so it slows down at the end only.
+ */
+function useAnimatedNumber(target: number): number {
+  const [value, setValue] = useState(target);
+  useEffect(() => {
+    const start = value;
+    const startTime = performance.now();
+    let frame = 0;
+    function step(now: number) {
+      const progress = Math.min(1, (now - startTime) / AXIS_DURATION);
+      setValue(start + (target - start) * easeCubicOut(progress));
+      if (progress < 1) frame = window.requestAnimationFrame(step);
+    }
+    frame = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(frame);
+    // Only when the number changes: value is where to start from.
+  }, [target]);
+  return value;
+}
+
+/**
  * Draws lines over time, one point in the middle of each bin. Shows the
  * selected period, if any. Dragging from its top band picks a new range,
  * dragging elsewhere moves it, and the wheel zooms.
  */
 export function TimeChart({
   bins,
-  centers,
+  scale,
   range,
+  shownRange,
   lines,
   from,
   to,
-  formatBin,
   limits,
   hover,
   onHover,
   onRangeChange,
+  onPreview,
+  onPreviewEnd,
 }: {
   // Dates as YYYY-MM-DD, which Date reads as UTC
   bins: string[];
-  // Where to draw the points: in the middle of their bins
-  centers: Date[];
-  // The first and last dates shown
+  scale: Scale;
+  // The first and last dates of the range
   range: [string, string];
+  // The dates of the counts shown: those of a preview, or the range
+  shownRange: [string, string];
   // The first and last dates of the corpus: zooms stay within them.
   limits: [string, string];
   lines: Line[];
   from?: string;
   to?: string;
-  formatBin: (bin: string) => string;
   hover: Hover | null;
   onHover: (hover: Hover | null) => void;
   onRangeChange: (first: string, last: string, zoomed: boolean) => void;
+  // Called with the dates shown during a gesture, and when they are no more
+  onPreview: (first: string, last: string, zoomed: boolean) => void;
+  onPreviewEnd: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const { width, height } = useSize(ref);
@@ -98,19 +162,29 @@ export function TimeChart({
   const navigation = useTimeNavigation({
     ref,
     range,
+    shownRange,
     limits,
     left,
     right,
     bandHeight: MARGIN.top,
     onRangeChange,
+    onPreview,
+    onPreviewEnd,
   });
   const { x, brush, busy } = navigation;
+
+  // Halfway between the start of each bin and the next one
+  const centers = bins.map((bin) => new Date((parseDate(bin) + parseDate(getBinEnd(scale, bin))) / 2));
 
   let max = 1;
   for (const { counts } of lines) {
     for (const count of counts) max = Math.max(max, count);
   }
-  const y = scaleLinear().domain([0, max]).nice().range([bottom, MARGIN.top]);
+  // The vertical axis glides to its new top, instead of jumping when the
+  // dates or the counts change.
+  const [, niceMax] = scaleLinear().domain([0, max]).nice().domain();
+  const shownMax = useAnimatedNumber(niceMax);
+  const y = scaleLinear().domain([0, shownMax]).range([bottom, MARGIN.top]);
 
   // The selected period, cut to the chart
   const hasPeriod = from !== undefined || to !== undefined;
@@ -270,15 +344,13 @@ export function TimeChart({
           // On the side with more room
           onLeft={x(centers[hover.index]) > width / 2}
           label={hovered.label}
-          bin={formatBin(bins[hover.index])}
+          bin={formatBin(scale, bins[hover.index])}
           count={hovered.counts[hover.index]}
         />
       )}
 
       {/* On both sides of the time axis, only when there are dates to move to.
-          Never disabled: Bootstrap lets clicks on disabled buttons through, to
-          the chart, where they would stop the move. Clicks during a gesture do
-          nothing. */}
+          Clicks during a gesture do nothing. */}
       {navigation.canMoveLeft && (
         <button
           type="button"

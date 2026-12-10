@@ -16,6 +16,24 @@ export function formatDate(time: number): string {
   return new Date(time).toISOString().slice(0, 10);
 }
 
+/**
+ * Gives the times a range covers: from the start of its first day to the end
+ * of its last one.
+ */
+export function toDomain([first, last]: [string, string]): Domain {
+  return [parseDate(first), parseDate(last) + DAY];
+}
+
+/**
+ * Gives the days of some times, from the nearest start of a day to the
+ * nearest end of one. Moving times keeps the number of days.
+ */
+export function toRange([start, end]: Domain): [string, string] {
+  const first = Math.round(start / DAY) * DAY;
+  const last = Math.round(end / DAY) * DAY - DAY;
+  return [formatDate(first), formatDate(last)];
+}
+
 // Room for a label and the gap after it, by how far apart ticks are, in
 // pixels: "2010", "Oct 2010", "Oct 12, 2010"
 const LABEL_WIDTHS = { year: 50, month: 75, day: 100 };

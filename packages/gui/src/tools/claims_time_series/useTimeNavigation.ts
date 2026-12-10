@@ -1,8 +1,7 @@
-import { easeCubicInOut } from "d3-ease";
 import { scaleUtc } from "d3-scale";
 import { type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
 
-import { type Domain, formatDate, moveDomain, parseDate, zoomDomain } from "./lib/time";
+import { DAY, type Domain, moveDomain, parseDate, toDomain, toRange, zoomDomain } from "./lib/time";
 
 // A shorter drag is a click, in pixels.
 const MIN_DRAG = 5;
@@ -10,8 +9,8 @@ const MIN_DRAG = 5;
 const ZOOM_SPEED = 0.002;
 // How long the wheel must stop before its dates apply, in milliseconds
 const WHEEL_DELAY = 300;
-// How long moving by a whole range takes, in milliseconds
-const MOVE_DURATION = 400;
+// How far the buttons move the dates, in pixels: about two steps of the wheel
+const MOVE_PIXELS = 100;
 // Some browsers give wheel steps in lines.
 const LINE_HEIGHT = 16;
 
@@ -24,40 +23,41 @@ type Gesture =
   | { kind: "idle" }
   // Dragging from the top band, between two points, in pixels
   | { kind: "brush"; fromX: number; toX: number }
-  // Dragging elsewhere, from a point, in pixels, and the dates shown then
-  | { kind: "pan"; fromX: number; domain: Domain }
-  // Using the wheel, until it stops. Zoomed if it did not only move the dates.
-  | { kind: "wheel"; zoomed: boolean }
-  // Moving with a button, until its animation ends
-  | { kind: "move" };
+  // Dragging elsewhere, from a point, in pixels, with the dates then and now
+  | { kind: "pan"; fromX: number; startDomain: Domain; domain: Domain }
+  // Using the wheel, until it stops, with the dates so far. Zoomed if it did
+  // not only move them.
+  | { kind: "wheel"; zoomed: boolean; domain: Domain };
 
 const IDLE: Gesture = { kind: "idle" };
-
-// Dates shown before they apply, and the range they replace
-interface Preview {
-  range: string;
-  domain: Domain;
-}
 
 /**
  * Lets users pick the dates of a time chart: by dragging from its top band,
  * by dragging elsewhere to move them, with the wheel to zoom, or with buttons
- * that move them by their own length. Each gesture shows its dates at once,
- * then applies them as a new range.
+ * that move them a little. Each gesture asks for a preview of its dates on
+ * the way, then applies them as a new range.
+ *
+ * The chart shows the dates of the counts it has: the engine extends ranges
+ * to whole bins. Gestures follow the pointer on their own dates meanwhile.
  */
 export function useTimeNavigation({
   ref,
   range,
+  shownRange,
   limits,
   left,
   right,
   bandHeight,
   onRangeChange,
+  onPreview,
+  onPreviewEnd,
 }: {
   // The element that gets the wheel
   ref: RefObject<HTMLElement | null>;
   // The first and last dates of the range, as YYYY-MM-DD
   range: [string, string];
+  // The dates of the counts shown: those of a preview, or the range
+  shownRange: [string, string];
   // The first and last dates of the corpus: gestures stay within them.
   limits: [string, string];
   // Where the plot starts and ends, in pixels
@@ -66,61 +66,54 @@ export function useTimeNavigation({
   bandHeight: number;
   // Zoomed if the length of the range changes, not only its dates
   onRangeChange: (first: string, last: string, zoomed: boolean) => void;
+  // Called with the dates of a gesture on the way, and when they are no more
+  onPreview: (first: string, last: string, zoomed: boolean) => void;
+  onPreviewEnd: () => void;
 }) {
   const [gesture, setGesture] = useState<Gesture>(IDLE);
-  const [preview, setPreview] = useState<Preview | null>(null);
   const wheelTimer = useRef<number | undefined>(undefined);
-  const animation = useRef<number | undefined>(undefined);
 
-  const rangeKey = range.join(",");
-  const rangeDomain: Domain = [parseDate(range[0]), parseDate(range[1])];
+  const rangeDomain = toDomain(range);
   // The range is extended to whole bins: it can go a little beyond the corpus.
   const limitDomain: Domain = [
     Math.min(parseDate(limits[0]), rangeDomain[0]),
-    Math.max(parseDate(limits[1]), rangeDomain[1]),
+    Math.max(parseDate(limits[1]) + DAY, rangeDomain[1]),
   ];
 
-  // Once the new range comes, the preview of the previous one is over.
-  const domain = preview !== null && preview.range === rangeKey ? preview.domain : rangeDomain;
+  // The dates of the gesture on the way, if any
+  const domain = gesture.kind === "pan" || gesture.kind === "wheel" ? gesture.domain : rangeDomain;
   const x = scaleUtc()
-    .domain(domain.map((time) => new Date(time)))
+    .domain(toDomain(shownRange).map((time) => new Date(time)))
     .range([left, right]);
 
   const canMoveLeft = range[0] > limits[0];
   const canMoveRight = range[1] < limits[1];
   const canPan = canMoveLeft || canMoveRight;
 
-  function show(newDomain: Domain) {
-    setPreview({ range: rangeKey, domain: newDomain });
+  function preview(newDomain: Domain, zoomed: boolean) {
+    const [first, last] = toRange(newDomain);
+    onPreview(first, last, zoomed);
   }
 
   // Ends the gesture, and applies its dates if they change the range.
   function apply(newDomain: Domain, zoomed: boolean) {
     setGesture(IDLE);
-    const first = formatDate(newDomain[0]);
-    const last = formatDate(newDomain[1]);
+    const [first, last] = toRange(newDomain);
     if (first === range[0] && last === range[1]) {
-      setPreview(null);
+      onPreviewEnd();
       return;
     }
     onRangeChange(first, last, zoomed);
   }
 
-  // A new gesture first applies a wheel or a move on the way, as shown.
+  // A new gesture first applies the wheel on the way, if any.
   function settle() {
-    if (gesture.kind !== "wheel" && gesture.kind !== "move") return;
+    if (gesture.kind !== "wheel") return;
     window.clearTimeout(wheelTimer.current);
-    window.cancelAnimationFrame(animation.current ?? 0);
-    apply(domain, gesture.kind === "wheel" && gesture.zoomed);
+    apply(gesture.domain, gesture.zoomed);
   }
 
-  useEffect(
-    () => () => {
-      window.clearTimeout(wheelTimer.current);
-      window.cancelAnimationFrame(animation.current ?? 0);
-    },
-    [],
-  );
+  useEffect(() => () => window.clearTimeout(wheelTimer.current), []);
 
   function getPointerX(clientX: number): number {
     const pointerX = clientX - ref.current!.getBoundingClientRect().left;
@@ -133,7 +126,6 @@ export function useTimeNavigation({
     // Keeps the page from scrolling
     event.preventDefault();
     if (gesture.kind === "brush" || gesture.kind === "pan") return;
-    if (gesture.kind === "move") settle();
 
     const sideways = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
     let newDomain: Domain | null;
@@ -151,8 +143,8 @@ export function useTimeNavigation({
 
     const zoomed = !sideways || (gesture.kind === "wheel" && gesture.zoomed);
     const appliedDomain = newDomain;
-    show(newDomain);
-    setGesture({ kind: "wheel", zoomed });
+    preview(newDomain, zoomed);
+    setGesture({ kind: "wheel", zoomed, domain: newDomain });
     window.clearTimeout(wheelTimer.current);
     wheelTimer.current = window.setTimeout(() => apply(appliedDomain, zoomed), WHEEL_DELAY);
   }
@@ -170,26 +162,13 @@ export function useTimeNavigation({
     return () => element.removeEventListener("wheel", listener);
   }, [ref]);
 
-  // Waits for any other gesture to end: they could change the range.
+  // Moves as far as a few steps of the wheel: far enough to see, not so far
+  // as to lose track. Waits for any other gesture to end: they could change
+  // the range.
   function moveBy(direction: -1 | 1) {
     if (gesture.kind !== "idle") return;
-    const [start, end] = rangeDomain;
-    const [targetStart, targetEnd] = moveDomain(rangeDomain, direction * (end - start), limitDomain);
-    const startTime = performance.now();
-    setGesture({ kind: "move" });
-
-    function step(now: number) {
-      const progress = Math.min(1, (now - startTime) / MOVE_DURATION);
-      const eased = easeCubicInOut(progress);
-      show([start + (targetStart - start) * eased, end + (targetEnd - end) * eased]);
-
-      if (progress < 1) {
-        animation.current = window.requestAnimationFrame(step);
-      } else {
-        apply([targetStart, targetEnd], false);
-      }
-    }
-    animation.current = window.requestAnimationFrame(step);
+    const time = (direction * MOVE_PIXELS * (rangeDomain[1] - rangeDomain[0])) / (right - left);
+    apply(moveDomain(rangeDomain, time, limitDomain), false);
   }
 
   function onPointerDown(event: PointerEvent<SVGSVGElement>) {
@@ -205,7 +184,7 @@ export function useTimeNavigation({
     if (pointerY < bandHeight) {
       setGesture({ kind: "brush", fromX: pointerX, toX: pointerX });
     } else if (canPan) {
-      setGesture({ kind: "pan", fromX: pointerX, domain });
+      setGesture({ kind: "pan", fromX: pointerX, startDomain: domain, domain });
     }
   }
 
@@ -218,10 +197,12 @@ export function useTimeNavigation({
 
     if (gesture.kind === "pan") {
       if (Math.abs(gesture.fromX - pointerX) < MIN_DRAG) return;
-      // Time per pixel, with the dates shown when the drag started
-      const [start, end] = gesture.domain;
+      // Time per pixel, with the dates when the drag started
+      const [start, end] = gesture.startDomain;
       const time = ((gesture.fromX - pointerX) * (end - start)) / (right - left);
-      show(moveDomain(gesture.domain, time, limitDomain));
+      const newDomain = moveDomain(gesture.startDomain, time, limitDomain);
+      preview(newDomain, false);
+      setGesture({ ...gesture, domain: newDomain });
     }
   }
 
@@ -236,14 +217,14 @@ export function useTimeNavigation({
       apply([x.invert(start).getTime(), x.invert(end).getTime()], true);
     }
 
-    if (gesture.kind === "pan") apply(domain, false);
+    if (gesture.kind === "pan") apply(gesture.domain, false);
   }
 
   // The browser took the pointer, as for a touch that turns into a scroll.
   function onPointerCancel() {
     if (gesture.kind !== "brush" && gesture.kind !== "pan") return;
     setGesture(IDLE);
-    setPreview(null);
+    onPreviewEnd();
   }
 
   let cursor: string | undefined;
