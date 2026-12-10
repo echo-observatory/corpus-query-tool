@@ -204,6 +204,8 @@ $bar-height: calc(
   padding: $spacer;
   border-bottom: var(--bs-border-width) solid var(--bs-border-color);
   height: $bar-height;
+  // In a column, bars keep their height: the content under them scrolls.
+  flex-shrink: 0;
 }
 
 // A bar with more controls than narrow pages fit: they go on several rows.
