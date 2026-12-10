@@ -85,7 +85,6 @@ npm run build-server  # builds the main scripts of the Mode A and Mode B binarie
 npm run build-example # builds the example corpus again, into .dev/release
 npm run inspect       # opens MCP Inspector on the dev MCP server
 npm start             # runs the GUI in dev mode
-npm run build         # builds libraries, engine.js, the GUI and the server
 npm test              # runs tests
 npm run lint          # lints the code
 ```
@@ -99,15 +98,16 @@ npm run build-release -- <snapshot> <release folder>
 It refuses a release folder that is not empty. Add `--force` to replace it.
 The corpus version comes from the `version` of `datapackage.json`. If the
 snapshot has none, give one with `--corpus-version <version>`.
-It ships the engine and the GUI built by `npm run build-engine` and
-`npm run build-gui`. A release folder is a static website: any web server
-can serve its GUI. It holds the GUI files, `engine.js`, the data (`data/`)
-and the manifest (`manifest.json`).
+It builds the engine and the GUI first, and ships them. A release folder is
+a static website: any web server can serve its GUI. It holds the GUI files,
+`engine.js`, the data (`data/`) and the manifest (`manifest.json`).
+
+`build-mode-a` and `build-mode-b`, below, build the main scripts of the
+server first, as `npm run build-server` does.
 
 To build the Mode A binary of a release, for the OS this runs on:
 
 ```sh
-npm run build-server
 npm run build-mode-a -- <release folder> <binary>
 ```
 
@@ -125,7 +125,6 @@ which loads the `engine.js` of the release folder.
 To build the Mode B binary, for the OS this runs on:
 
 ```sh
-npm run build-server
 npm run build-mode-b -- [--allowed-site <url>]... <binary>
 ```
 

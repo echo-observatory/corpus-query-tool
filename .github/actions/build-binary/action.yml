@@ -20,9 +20,6 @@ inputs:
 runs:
   using: composite
   steps:
-    - run: npm run build-server
-      shell: bash
-
     # The archive is a zip on Windows, and a tar.gz elsewhere, which keeps the
     # binary executable. Its name ends with the platform, such as linux-x64.
     - id: build

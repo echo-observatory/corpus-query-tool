@@ -72,7 +72,6 @@ jobs:
           ref: refs/tags/${{ needs.check.outputs.tag }}
       - uses: ./.github/actions/setup
       - run: |
-          npm run build-server
           mkdir -p archives
           npm run build-mode-b -- --allowed-site "$ALLOWED_SITE" archives/corpus-query-tool-mcp.mcpb
       - uses: actions/upload-artifact@v7
