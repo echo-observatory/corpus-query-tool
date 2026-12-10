@@ -8,7 +8,6 @@ import { Logo } from "./Logo";
 const ECHO_URL = "https://echolab-dtu.github.io/";
 const OUESTWARE_URL = "https://www.ouestware.com/en/";
 const SOURCES_URL = "https://github.com/echo-observatory/corpus-query-tool";
-const PIPELINE_URL = "https://github.com/echo-observatory/pipeline";
 
 /**
  * The top of the page, dark to set it apart from the panels: the corpus, the
@@ -42,8 +41,7 @@ export function AppHeader({
           )}
           <ModalLink icon={<PiInfo />} label="About" title="About Corpus Query Tool">
             <p>
-              Corpus Query Tool lets AI agents explore corpora of claims built by the{" "}
-              <a href={PIPELINE_URL}>ECHO pipeline</a>, through MCP tools.
+              Corpus Query Tool lets AI agents explore corpora of claims built by the ECHO pipeline, through MCP tools.
             </p>
             <p>
               Humans can check everything agents see: each result links to the same query in this page, which shows it
