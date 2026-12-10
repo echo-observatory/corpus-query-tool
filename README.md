@@ -143,6 +143,10 @@ pins it instead. Results get public links only while the URL still serves the
 pinned release. A release that needs a newer engine API is refused, with a
 message to update the binary.
 
+In an AI app, which cannot pass `--reset`, the `update_corpus` tool does the
+same. The new release is used at the next start. When the URL serves another
+release at start, the instructions of the server ask the agent to offer it.
+
 Mode B runs the `engine.js` that it downloads. So a binary only downloads
 from its allowed sites: URL prefixes, given with `--allowed-site` at build. A
 binary built without any allows every site: build one for your own corpora,

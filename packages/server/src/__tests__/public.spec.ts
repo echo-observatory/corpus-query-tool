@@ -43,17 +43,19 @@ describe("checkPublicUrl", () => {
 
   it("gives the public GUI when it serves the same release, with or without a final slash", async () => {
     for (const url of [`${origin}/corpus/`, `${origin}/corpus`]) {
-      expect(await checkPublicUrl(url, releaseOf("hash"))).toEqual({ url: `${origin}/corpus/`, release: "hash" });
+      expect(await checkPublicUrl(url, releaseOf("hash"))).toEqual({
+        gui: { url: `${origin}/corpus/`, release: "hash" },
+      });
     }
   });
 
-  it("gives nothing when it serves another release, and says why", async () => {
-    expect(await checkPublicUrl(`${origin}/corpus/`, releaseOf("other"))).toBeUndefined();
+  it("gives the other release when it serves another one, and says why", async () => {
+    expect(await checkPublicUrl(`${origin}/corpus/`, releaseOf("other"))).toEqual({ otherRelease: "hash" });
     expect(stderr).toHaveBeenLastCalledWith(expect.stringContaining("serves another release"));
   });
 
   it("gives nothing when its manifest cannot be read, and says why", async () => {
-    expect(await checkPublicUrl(`${origin}/missing/`, releaseOf("hash"))).toBeUndefined();
+    expect(await checkPublicUrl(`${origin}/missing/`, releaseOf("hash"))).toEqual({});
     expect(stderr).toHaveBeenLastCalledWith(expect.stringContaining("HTTP 404"));
   });
 });

@@ -2,12 +2,12 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it } from "vitest";
 
-import { createMcpServer } from "../mcp";
+import { type CorpusUpdate, createMcpServer } from "../mcp";
 import { echoEngine } from "./utils";
 
-async function connect(guiUrl?: string): Promise<Client> {
+async function connect(guiUrl?: string, update?: CorpusUpdate): Promise<Client> {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  await createMcpServer(echoEngine, guiUrl).connect(serverTransport);
+  await createMcpServer(echoEngine, guiUrl, undefined, update).connect(serverTransport);
   const client = new Client({ name: "test", version: "0.0.0" });
   await client.connect(clientTransport);
   return client;
@@ -52,5 +52,43 @@ describe("createMcpServer", () => {
     const client = await connect();
     const response = await client.callTool({ name: "echo", arguments: { fail: true } });
     expect(response).toEqual({ isError: true, content: [{ type: "text", text: "Failed." }] });
+  });
+
+  it("exposes the update tool only with an update", async () => {
+    const names = async (client: Client) => (await client.listTools()).tools.map(({ name }) => name);
+    expect(await names(await connect())).toEqual(["echo"]);
+    const update = { release: "a", pin: async () => "a" };
+    expect(await names(await connect(undefined, update))).toEqual(["echo", "update_corpus"]);
+  });
+
+  it("asks agents to offer the update, only when the public URL serves another release", async () => {
+    const pin = async () => "a";
+    expect((await connect(undefined, { release: "a", pin })).getInstructions()).toBeUndefined();
+    expect((await connect(undefined, { release: "a", otherRelease: "b", pin })).getInstructions()).toContain(
+      "update_corpus",
+    );
+    expect((await connect("http://gui/", { release: "a", otherRelease: "b", pin })).getInstructions()).toMatch(
+      /links.*\n\n.*update_corpus/s,
+    );
+  });
+
+  it("pins the release that the public URL serves, and says whether to restart", async () => {
+    const call = async (update: CorpusUpdate) =>
+      (await connect(undefined, update)).callTool({ name: "update_corpus", arguments: {} });
+
+    const same = await call({ release: "a", pin: async () => "a" });
+    expect(same).toEqual({ content: [{ type: "text", text: "The corpus is up to date." }] });
+
+    const other = await call({ release: "a", pin: async () => "b" });
+    expect(other.isError).toBeUndefined();
+    expect(other.content).toEqual([{ type: "text", text: expect.stringMatching(/\(b\).*restart/) }]);
+
+    const failed = await call({
+      release: "a",
+      pin: async () => {
+        throw new Error("Cannot download.");
+      },
+    });
+    expect(failed).toEqual({ isError: true, content: [{ type: "text", text: "Cannot download." }] });
   });
 });

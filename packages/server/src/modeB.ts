@@ -3,7 +3,7 @@
 // - The binary, a Node single executable.
 // - An MCP bundle (.mcpb), run by the Node of the AI app.
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { getAsset, getAssetKeys, isSea } from "node:sea";
 import { parseArgs } from "node:util";
 
@@ -48,9 +48,12 @@ async function main(): Promise<void> {
     throw new Error(`This server only serves corpora published under: ${sites.join(", ")}. Not ${url}.`);
   }
 
-  const folder = await getPinnedRelease(url, getCacheFolder(), values.reset);
+  const cache = getCacheFolder();
+  const folder = await getPinnedRelease(url, cache, values.reset);
   const release = await loadRelease(folder, requireEngine(folder));
-  await startServer({ release, publicUrl: url });
+  // The folder of a release in the cache is named after its hash.
+  const pin = async () => basename(await getPinnedRelease(url, cache, true));
+  await startServer({ release, publicUrl: url, pin });
 }
 
 // stdout is the MCP channel: messages go to stderr.

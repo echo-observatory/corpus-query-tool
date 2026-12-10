@@ -2,8 +2,8 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 
 import type { Engine, Manifest } from "@corpus-query-tool/engine-api";
 
-import { createMcpServer } from "./mcp";
-import { checkPublicUrl } from "./public";
+import { type CorpusUpdate, createMcpServer } from "./mcp";
+import { type PublicCheck, checkPublicUrl } from "./public";
 import { startWebServer } from "./web";
 
 export { type ReleaseFiles, extractRelease, getCacheFolder } from "./cache";
@@ -21,16 +21,21 @@ export interface LoadedRelease {
 export interface ServerOptions {
   release: LoadedRelease;
   publicUrl?: string;
+  // Mode B: downloads and pins the release that the public URL serves, and
+  // returns its hash. It is then exposed as a tool.
+  pin?: () => Promise<string>;
 }
 
 /**
  * Runs the MCP server over STDIO, as AI apps start it, and the local web server
  * that shows its results. Nothing else may write to stdout.
  */
-export async function startServer({ release, publicUrl }: ServerOptions): Promise<void> {
+export async function startServer({ release, publicUrl, pin }: ServerOptions): Promise<void> {
   const { guiUrl } = await startWebServer(release);
   // eslint-disable-next-line no-console
   console.error(`GUI: ${guiUrl}`);
-  const publicGui = publicUrl === undefined ? undefined : await checkPublicUrl(publicUrl, release);
-  await createMcpServer(release.engine, guiUrl, publicGui).connect(new StdioServerTransport());
+  const { gui, otherRelease }: PublicCheck = publicUrl === undefined ? {} : await checkPublicUrl(publicUrl, release);
+  const update: CorpusUpdate | undefined =
+    pin === undefined ? undefined : { release: release.manifest.release_hash, otherRelease, pin };
+  await createMcpServer(release.engine, guiUrl, gui, update).connect(new StdioServerTransport());
 }
