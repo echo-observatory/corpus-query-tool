@@ -2,21 +2,21 @@ import { describe, expect, it } from "vitest";
 
 import { formatForAgents } from "../text";
 
-const query = { tool: "search_claims", params: { limit: 1 } };
+const query = { tool: "claims_list", params: { limit: 1 } };
 
 describe("formatForAgents", () => {
   it("writes the query and the result, and no other field", () => {
     const response = { ok: true as const, query, selection: ["claim-1"], result: { total: 1 } };
     expect(formatForAgents(response)).toBe(
-      '{"query":{"tool":"search_claims","params":{"limit":1}},"result":{"total":1}}',
+      '{"query":{"tool":"claims_list","params":{"limit":1}},"result":{"total":1}}',
     );
   });
 
   it("starts with a link when there is a GUI", () => {
     const response = { ok: true as const, query, result: { total: 1 } };
     expect(formatForAgents(response, "http://localhost:5173/")).toBe(
-      '{"link":"http://localhost:5173/#?tool=search_claims&limit=1",' +
-        '"query":{"tool":"search_claims","params":{"limit":1}},"result":{"total":1}}',
+      '{"link":"http://localhost:5173/#?tool=claims_list&limit=1",' +
+        '"query":{"tool":"claims_list","params":{"limit":1}},"result":{"total":1}}',
     );
   });
 
@@ -24,9 +24,9 @@ describe("formatForAgents", () => {
     const response = { ok: true as const, query, result: { total: 1 } };
     const publicGui = { url: "https://example.org/corpus/", release: "abc" };
     expect(formatForAgents(response, "http://localhost:5173/", publicGui)).toBe(
-      '{"link":"http://localhost:5173/#?tool=search_claims&limit=1",' +
-        '"public_link":"https://example.org/corpus/#?tool=search_claims&limit=1&release=abc",' +
-        '"query":{"tool":"search_claims","params":{"limit":1}},"result":{"total":1}}',
+      '{"link":"http://localhost:5173/#?tool=claims_list&limit=1",' +
+        '"public_link":"https://example.org/corpus/#?tool=claims_list&limit=1&release=abc",' +
+        '"query":{"tool":"claims_list","params":{"limit":1}},"result":{"total":1}}',
     );
   });
 

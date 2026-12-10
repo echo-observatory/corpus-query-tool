@@ -16,7 +16,7 @@ interface ActorOption {
 
 // The actors whose names contain the input, as options.
 async function findActors(engine: ReleaseEngine, params: Query["params"], name: string): Promise<ActorOption[]> {
-  const response = await engine.run({ tool: "search_actors", params: { ...params, name, limit: 50 } });
+  const response = await engine.run({ tool: "actors_list", params: { ...params, name, limit: 50 } });
   if (!response.ok) return [];
   return response.result.actors.map(({ id, name }) => ({ value: id, label: name }));
 }

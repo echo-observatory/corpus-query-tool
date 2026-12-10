@@ -17,15 +17,15 @@ const FILES = {
 
 async function run(params: Query["params"]) {
   const engine = await createEngine(hostOf(FILES));
-  return engine.runAny({ tool: "search_claims", params });
+  return engine.runAny({ tool: "claims_list", params });
 }
 
-describe("search_claims", () => {
+describe("claims_list", () => {
   it("returns the canonical query with explicit defaults, the total and the claims", async () => {
     expect(await run({})).toEqual({
       ok: true,
       query: {
-        tool: "search_claims",
+        tool: "claims_list",
         params: { actor: [], zone: [], cluster: [], sort: "-date", offset: 0, limit: 20 },
       },
       selection: ["claim-1", "claim-2", "claim-3"],
@@ -103,12 +103,12 @@ const UNDATED_SORT_FILES = {
 
 async function sortedIds(files: Record<string, string>, params: Query["params"]): Promise<string[]> {
   const engine = await createEngine(hostOf(files));
-  const response = await engine.runAny({ tool: "search_claims", params });
-  if (!isResultOf(response, "search_claims")) throw new Error("Expected a search_claims result.");
+  const response = await engine.runAny({ tool: "claims_list", params });
+  if (!isResultOf(response, "claims_list")) throw new Error("Expected a claims_list result.");
   return response.result.claims.map((claim) => claim.id);
 }
 
-describe("search_claims sort", () => {
+describe("claims_list sort", () => {
   it("sorts by date, newest first by default, then by id as plain strings, with claims without dates last", async () => {
     expect(await sortedIds(SORT_FILES, {})).toEqual(["claim-1", "claim-10", "claim-2", "claim-3"]);
   });
@@ -123,7 +123,7 @@ describe("search_claims sort", () => {
 
   it("refuses other sorts", async () => {
     const engine = await createEngine(hostOf(SORT_FILES));
-    const response = await engine.runAny({ tool: "search_claims", params: { sort: "id" } });
+    const response = await engine.runAny({ tool: "claims_list", params: { sort: "id" } });
     expect(!response.ok && response.error).toContain('"sort"');
   });
 
@@ -131,21 +131,21 @@ describe("search_claims sort", () => {
     expect(await sortedIds(UNDATED_SORT_FILES, {})).toEqual(["claim-1", "claim-10", "claim-2", "claim-3"]);
 
     const engine = await createEngine(hostOf(UNDATED_SORT_FILES));
-    const { query } = await engine.runAny({ tool: "search_claims", params: {} });
+    const { query } = await engine.runAny({ tool: "claims_list", params: {} });
     expect(query.params).not.toHaveProperty("sort");
 
-    const response = await engine.runAny({ tool: "search_claims", params: { sort: "date" } });
+    const response = await engine.runAny({ tool: "claims_list", params: { sort: "date" } });
     expect(!response.ok && response.error).toContain('"sort"');
 
-    const definition = engine.describe().find(({ name }) => name === "search_claims");
+    const definition = engine.describe().find(({ name }) => name === "claims_list");
     expect(definition?.inputSchema.properties).not.toHaveProperty("sort");
   });
 });
 
-describe("search_claims errors", () => {
+describe("claims_list errors", () => {
   it("names unknown parameters, and keeps the query as given", async () => {
     const result = await run({ txt: "harbour" });
-    expect(result.query).toEqual({ tool: "search_claims", params: { txt: "harbour" } });
+    expect(result.query).toEqual({ tool: "claims_list", params: { txt: "harbour" } });
     expect(!result.ok && result.error).toContain('"txt"');
   });
 
@@ -163,22 +163,22 @@ describe("search_claims errors", () => {
   });
 });
 
-describe("search_claims types", () => {
+describe("claims_list types", () => {
   it("types its input, for callers writing queries", () => {
-    expectTypeOf({ offset: 1 }).toExtend<ToolInput<"search_claims">>();
-    expectTypeOf({ offset: "1" }).not.toExtend<ToolInput<"search_claims">>();
+    expectTypeOf({ offset: 1 }).toExtend<ToolInput<"claims_list">>();
+    expectTypeOf({ offset: "1" }).not.toExtend<ToolInput<"claims_list">>();
   });
 
   it("types its response when run with a typed query", async () => {
     const engine = await createEngine(hostOf(FILES));
-    const response = await engine.run({ tool: "search_claims", params: { limit: 2 } });
+    const response = await engine.run({ tool: "claims_list", params: { limit: 2 } });
     if (!response.ok) throw new Error(response.error);
     expectTypeOf(response.result.total).toEqualTypeOf<number>();
   });
 
   it("types its result from runAny, once narrowed with isResultOf", async () => {
     const response = await run({});
-    if (!isResultOf(response, "search_claims")) throw new Error("Expected a search_claims result.");
+    if (!isResultOf(response, "claims_list")) throw new Error("Expected a claims_list result.");
     expectTypeOf(response.result.total).toEqualTypeOf<number>();
   });
 });

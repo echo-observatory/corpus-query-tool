@@ -29,8 +29,8 @@ function countActors(claims: Claim[]): ActorCount[] {
   });
 }
 
-export const searchActors = defineTool({
-  name: "search_actors",
+export const actorsList = defineTool({
+  name: "actors_list",
   description:
     "Lists the actors of the claims that match all filters, page by page, the actors with the most claims first. " +
     "Returns their number and at most `limit` actors, each with its id, name, kind and number of selected claims. " +

@@ -11,15 +11,15 @@ export function ActorList({
   params,
   result,
 }: {
-  params: ToolParams<"search_actors">;
-  result: ToolResult<"search_actors">;
+  params: ToolParams<"actors_list">;
+  result: ToolResult<"actors_list">;
 }) {
   const { total, actors } = result;
-  const filters = getFilters({ tool: "search_actors", params }, "actor");
+  const filters = getFilters({ tool: "actors_list", params }, "actor");
 
   return (
     <div className="h-100 d-flex flex-column">
-      <PageHeader query={{ tool: "search_actors", params }} items="actors" count={actors.length} total={total} />
+      <PageHeader query={{ tool: "actors_list", params }} items="actors" count={actors.length} total={total} />
 
       {/* The key makes each page start at its top, instead of keeping the scroll. */}
       <ol key={JSON.stringify(params)} className="list-unstyled flex-grow-1 overflow-auto m-0">
@@ -27,7 +27,7 @@ export function ActorList({
           <li key={id} className="border-bottom">
             <a
               className="d-flex gap-3 p-3 text-reset text-decoration-none"
-              href={encodeLink({ query: { tool: "search_claims", params: { ...filters, actor: [id] } } })}
+              href={encodeLink({ query: { tool: "claims_list", params: { ...filters, actor: [id] } } })}
             >
               <span className="flex-grow-1">
                 <strong>{name}</strong>

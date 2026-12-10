@@ -32,7 +32,7 @@ describe("engine.js", () => {
       createEngine: (host: ReturnType<typeof hostOf>) => Promise<Engine>;
     };
 
-    const query: Query = { tool: "search_claims", params: { text: "text" } };
+    const query: Query = { tool: "claims_list", params: { text: "text" } };
     const bundled = await bundle.createEngine(hostOf(FILES));
     const engine = await createEngine(hostOf(FILES));
     expect(await bundled.run(query)).toEqual(await engine.runAny(query));

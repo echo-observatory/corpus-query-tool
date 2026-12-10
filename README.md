@@ -190,7 +190,7 @@ data. Only the files the builder reads.
 - `server`: MCP over HTTP at `http://127.0.0.1:7300/mcp`, on `.dev/release`.
   Restarts on server, engine, or `engine-api` changes.
 - `gui`: Vite at `http://localhost:5173/` (port must be free). Add a query
-  to the hash, such as `#?tool=search_claims`.
+  to the hash, such as `#?tool=claims_list`.
 
 After a change to the builder, `map-graph` or the example corpus, run
 `npm run build-example`, then restart `npm run dev`.

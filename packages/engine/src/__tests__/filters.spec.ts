@@ -19,12 +19,12 @@ const FILES = {
 
 async function run(params: Query["params"]) {
   const engine = await createEngine(hostOf(FILES));
-  return engine.runAny({ tool: "search_claims", params });
+  return engine.runAny({ tool: "claims_list", params });
 }
 
 async function select(params: Query["params"]): Promise<string[]> {
   const response = await run(params);
-  if (!isResultOf(response, "search_claims")) throw new Error("Expected a search_claims result.");
+  if (!isResultOf(response, "claims_list")) throw new Error("Expected a claims_list result.");
   return response.result.claims.map((claim) => claim.id);
 }
 
@@ -74,8 +74,8 @@ describe("filters", () => {
 
   it("returns the ids of all selected claims, whatever the tool and its params show of them", async () => {
     const engine = await createEngine(hostOf(FILES));
-    const page = await engine.run({ tool: "search_claims", params: { cluster: [0, 1], limit: 1 } });
-    const map = await engine.run({ tool: "map_claims", params: { cluster: [0, 1], viewport: "5,5,11" } });
+    const page = await engine.run({ tool: "claims_list", params: { cluster: [0, 1], limit: 1 } });
+    const map = await engine.run({ tool: "claims_map", params: { cluster: [0, 1], viewport: "5,5,11" } });
     expect(page).toMatchObject({ ok: true, selection: ["claim-1", "claim-3"] });
     expect(map).toMatchObject({ ok: true, selection: ["claim-1", "claim-3"] });
   });
@@ -134,12 +134,12 @@ const DATED_FILES = {
 
 async function runDated(params: Query["params"]) {
   const engine = await createEngine(hostOf(DATED_FILES));
-  return engine.runAny({ tool: "search_claims", params });
+  return engine.runAny({ tool: "claims_list", params });
 }
 
 async function selectDated(params: Query["params"]): Promise<string[]> {
   const response = await runDated(params);
-  if (!isResultOf(response, "search_claims")) throw new Error("Expected a search_claims result.");
+  if (!isResultOf(response, "claims_list")) throw new Error("Expected a claims_list result.");
   return response.result.claims.map((claim) => claim.id);
 }
 

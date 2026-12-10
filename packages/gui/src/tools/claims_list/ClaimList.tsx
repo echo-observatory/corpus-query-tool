@@ -12,8 +12,8 @@ export function ClaimList({
   result,
   highlighted,
 }: {
-  params: ToolParams<"search_claims">;
-  result: ToolResult<"search_claims">;
+  params: ToolParams<"claims_list">;
+  result: ToolResult<"claims_list">;
   // The claims of a highlighted value of a filter
   highlighted: Set<string> | null;
 }) {
@@ -21,7 +21,7 @@ export function ClaimList({
 
   return (
     <div className="h-100 d-flex flex-column">
-      <PageHeader query={{ tool: "search_claims", params }} items="claims" count={claims.length} total={total}>
+      <PageHeader query={{ tool: "claims_list", params }} items="claims" count={claims.length} total={total}>
         {/* A corpus without dates has no sort. Like pages, it applies at once. */}
         {params.sort && (
           <select
@@ -30,7 +30,7 @@ export function ClaimList({
             value={params.sort}
             onChange={(event) => {
               const sorted = { ...params, sort: event.target.value, offset: 0 };
-              window.location.hash = encodeLink({ query: { tool: "search_claims", params: sorted } });
+              window.location.hash = encodeLink({ query: { tool: "claims_list", params: sorted } });
             }}
           >
             <option value="-date">Newest first</option>

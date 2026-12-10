@@ -2,8 +2,8 @@ import { countBeyond, isInViewport, parseViewport, viewportParam } from "../view
 import { describeZones } from "../zones";
 import { defineTool } from "./tool";
 
-export const mapClaims = defineTool({
-  name: "map_claims",
+export const claimsMap = defineTool({
+  name: "claims_map",
   description: `Shows where the claims that match all filters are on the semantic map, where close claims have close meanings.
 The map goes from 0 to 100, x to the right and y to the top. Only distances mean something, not the axes.
 
@@ -30,7 +30,7 @@ other is gradual, below 40, they are clearly separated. Zones without an edge ca
 To know what is around a larger zone after zooming in, look at all edges between its smaller zones and those with another
 parent.
 
-To know what a zone or a cluster is about, read its claims: search_claims with the zone or cluster filter.
+To know what a zone or a cluster is about, read its claims: claims_list with the zone or cluster filter.
 
 The user sees the same map, but only as colored points: no zones, no cluster numbers, no coordinates. These are for your
 tool calls. In your answers, do not write them, unless the user did first. Instead, say where things are on the map (on

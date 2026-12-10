@@ -11,7 +11,7 @@ export interface Link {
 }
 
 /**
- * Writes a link as a URL hash, such as "#?tool=search_claims&offset=0".
+ * Writes a link as a URL hash, such as "#?tool=claims_list&offset=0".
  * The query should be canonical, so that a query always gives the same link.
  * Lists are written as repeated keys, and all values as strings.
  */

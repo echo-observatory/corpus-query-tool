@@ -66,7 +66,7 @@ export function ClusterSelect({
   useEffect(() => {
     let current = true;
     const params = getFilters(query, "cluster");
-    engine.run({ tool: "search_claims", params: { ...params, limit: 1 } }).then((response) => {
+    engine.run({ tool: "claims_list", params: { ...params, limit: 1 } }).then((response) => {
       if (current) setSelection(response.ok ? response.selection : []);
     });
     return () => {

@@ -7,7 +7,7 @@ import type { Release } from "../../lib/app/engine";
 import { type Highlight, useHighlightedClaims } from "../../lib/input/highlight";
 import { DEFAULT_STEPS, type MapStep, STEPS, STEP_SUMMARIES, type Step } from "../../lib/output/steps";
 import { TOOL_VIEWS } from "../../tools";
-import { MapLegend } from "../../tools/map_claims/views/MapLegend";
+import { MapLegend } from "../../tools/claims_map/views/MapLegend";
 import type { ToolView } from "../../tools/tool";
 import { AgentButton } from "./AgentButton";
 import { VerbatimView } from "./VerbatimView";
@@ -80,7 +80,7 @@ export function ViewPanel({
             />
           )}
         </div>
-        {isResultOf(response, "map_claims") && (
+        {isResultOf(response, "claims_map") && (
           <MapLegend release={release} response={response} step={step} onStepChange={setStep} />
         )}
       </div>

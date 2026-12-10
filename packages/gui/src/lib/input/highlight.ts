@@ -36,7 +36,7 @@ export function useHighlightedClaims(engine: ReleaseEngine, highlight: Highlight
     // Ignores the claims of a value that the mouse has left.
     let current = true;
     const params = { [highlight.filter]: [highlight.value], limit: 1 };
-    engine.run({ tool: "search_claims", params }).then((response) => {
+    engine.run({ tool: "claims_list", params }).then((response) => {
       if (current) setClaims(response.ok ? new Set(response.selection) : null);
     });
     return () => {

@@ -24,20 +24,20 @@ const FILES = {
 
 async function run(params: Query["params"]) {
   const engine = await createEngine(hostOf(FILES));
-  return engine.runAny({ tool: "search_actors", params });
+  return engine.runAny({ tool: "actors_list", params });
 }
 
 async function actorIds(params: Query["params"]): Promise<string[]> {
   const response = await run(params);
-  if (!isResultOf(response, "search_actors")) throw new Error("Expected a search_actors result.");
+  if (!isResultOf(response, "actors_list")) throw new Error("Expected a actors_list result.");
   return response.result.actors.map((actor) => actor.id);
 }
 
-describe("search_actors", () => {
+describe("actors_list", () => {
   it("returns the canonical query with explicit defaults, the total and the actors", async () => {
     expect(await run({})).toEqual({
       ok: true,
-      query: { tool: "search_actors", params: { actor: [], zone: [], cluster: [], offset: 0, limit: 20 } },
+      query: { tool: "actors_list", params: { actor: [], zone: [], cluster: [], offset: 0, limit: 20 } },
       selection: IDS,
       result: {
         total: 3,

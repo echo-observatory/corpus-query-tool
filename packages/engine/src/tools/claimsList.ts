@@ -26,8 +26,8 @@ function sortClaims(claims: Claim[], sort: "date" | "-date" | undefined): Claim[
   });
 }
 
-export const searchClaims = defineTool({
-  name: "search_claims",
+export const claimsList = defineTool({
+  name: "claims_list",
   description:
     "Lists the claims that match all filters, page by page. Returns their number and at most `limit` claims, " +
     "each with its id, text, actor and dates.",

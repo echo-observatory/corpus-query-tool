@@ -1,8 +1,8 @@
 import type { z } from "zod";
 
-import { mapClaims } from "./mapClaims";
-import { searchActors } from "./searchActors";
-import { searchClaims } from "./searchClaims";
+import { actorsList } from "./actorsList";
+import { claimsList } from "./claimsList";
+import { claimsMap } from "./claimsMap";
 import type { ToolError, ToolSuccess } from "./tool";
 
 /**
@@ -17,13 +17,13 @@ import type { ToolError, ToolSuccess } from "./tool";
 
 // All tools, keyed by their own name. All types below derive from it.
 export const TOOLS = {
-  [searchClaims.name]: searchClaims,
-  [searchActors.name]: searchActors,
-  [mapClaims.name]: mapClaims,
+  [claimsList.name]: claimsList,
+  [actorsList.name]: actorsList,
+  [claimsMap.name]: claimsMap,
 };
 type Tools = typeof TOOLS;
 
-// The name of a tool, such as "search_claims".
+// The name of a tool, such as "claims_list".
 export type ToolName = keyof Tools;
 
 // The params callers send to the tool N, before defaults.

@@ -1,16 +1,16 @@
 import type { ReleaseEngine, ToolName } from "@corpus-query-tool/engine";
 
-import { mapClaims } from "./map_claims";
-import { searchActors } from "./search_actors";
-import { searchClaims } from "./search_claims";
+import { actorsList } from "./actors_list";
+import { claimsList } from "./claims_list";
+import { claimsMap } from "./claims_map";
 import type { ToolView } from "./tool";
 
 // One view per tool of the engine: a new tool does not build without its own.
 // The map comes first: it is what sets this tool apart.
 export const TOOL_VIEWS: { [N in ToolName]: ToolView<N> } = {
-  map_claims: mapClaims,
-  search_claims: searchClaims,
-  search_actors: searchActors,
+  claims_map: claimsMap,
+  claims_list: claimsList,
+  actors_list: actorsList,
 };
 
 /**

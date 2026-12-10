@@ -9,7 +9,7 @@ import { useHash } from "../lib/app/useHash";
 import { useNarrow } from "../lib/app/useNarrow";
 import { countFilters } from "../lib/input/filters";
 import type { Highlight } from "../lib/input/highlight";
-import { loadLabelFont } from "../tools/map_claims/lib/labels";
+import { loadLabelFont } from "../tools/claims_map/lib/labels";
 import { AppHeader } from "./app/AppHeader";
 import { DemoBanner } from "./app/DemoBanner";
 import { HomePage } from "./app/HomePage";

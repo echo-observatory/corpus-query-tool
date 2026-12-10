@@ -4,7 +4,7 @@ import { PiGithubLogo } from "react-icons/pi";
 import { encodeLink } from "@corpus-query-tool/engine-api";
 
 import type { Release } from "../../lib/app/engine";
-import { ClaimItem } from "../../tools/search_claims/ClaimItem";
+import { ClaimItem } from "../../tools/claims_list/ClaimItem";
 import { Logo } from "./Logo";
 
 const ECHO_URL = "https://echolab-dtu.github.io/";
@@ -64,7 +64,7 @@ export function HomePage({ release: { engine, manifest } }: { release: Release }
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const text = String(data.get("text") ?? "").trim();
-    window.location.hash = encodeLink({ query: { tool: "map_claims", params: text ? { text } : {} } });
+    window.location.hash = encodeLink({ query: { tool: "claims_map", params: text ? { text } : {} } });
   }
 
   return (

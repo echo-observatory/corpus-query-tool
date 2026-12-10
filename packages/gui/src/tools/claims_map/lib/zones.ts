@@ -1,6 +1,6 @@
 import { readGdf } from "@corpus-query-tool/map-graph";
 
-// The fields of the result of map_claims that the map draws
+// The fields of the result of claims_map that the map draws
 export interface Zone {
   name: string;
   x: number;

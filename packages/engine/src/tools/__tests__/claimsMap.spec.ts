@@ -20,12 +20,12 @@ const EDGES = "edgedef>node1 VARCHAR,node2 VARCHAR,density INTEGER";
 
 async function run(params: Query["params"]) {
   const engine = await createEngine(hostOf(FILES));
-  const response = await engine.runAny({ tool: "map_claims", params });
-  if (!isResultOf(response, "map_claims")) throw new Error("Expected a map_claims result.");
+  const response = await engine.runAny({ tool: "claims_map", params });
+  if (!isResultOf(response, "claims_map")) throw new Error("Expected a claims_map result.");
   return response;
 }
 
-describe("map_claims", () => {
+describe("claims_map", () => {
   it("shows the whole map by default", async () => {
     const { query, result } = await run({});
     expect(query.params).toEqual({ actor: [], zone: [], cluster: [], viewport: "50,50,100" });
@@ -77,7 +77,7 @@ describe("map_claims", () => {
         "data/zones.gdf": [nodes, ...names.map((name) => `${name},${name[0]},50,50,10,1,1,1`), edges, ""].join("\n"),
       }),
     );
-    const response = await engine.run({ tool: "map_claims", params: { viewport: "50,50,50" } });
+    const response = await engine.run({ tool: "claims_map", params: { viewport: "50,50,50" } });
     if (!response.ok) throw new Error(response.error);
 
     const rows = response.result.graph.split("\n").map((line) => line.split(","));
@@ -95,7 +95,7 @@ describe("map_claims", () => {
   it("refuses viewports that are not squares of the map", async () => {
     const engine = await createEngine(hostOf(FILES));
     for (const viewport of ["", "50,50", "a,b,c", "50,50,0", "50,50,101", "-1,50,10", "1,2,3,4"]) {
-      const response = await engine.runAny({ tool: "map_claims", params: { viewport } });
+      const response = await engine.runAny({ tool: "claims_map", params: { viewport } });
       expect(!response.ok && response.error).toContain('"viewport"');
     }
   });

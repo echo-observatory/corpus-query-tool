@@ -16,8 +16,8 @@ export interface Release {
   clusterColors: Map<number, string>;
 }
 
-// A success of map_claims
-export type MapResponse = Extract<ToolResponse<"map_claims">, { ok: true }>;
+// A success of claims_map
+export type MapResponse = Extract<ToolResponse<"claims_map">, { ok: true }>;
 
 // Only the local server serves this file: elsewhere, it is missing, or another
 // page (such as index.html in dev).

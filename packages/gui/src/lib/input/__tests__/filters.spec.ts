@@ -5,7 +5,7 @@ import { countFilters, sameParams } from "../filters";
 describe("countFilters", () => {
   it("counts the filters that are set, and nothing else", () => {
     const query = {
-      tool: "map_claims",
+      tool: "claims_map",
       params: { text: "AI", actor: ["a", "b"], zone: [], from: "2020-01-01", viewport: "35,50,20" },
     };
     expect(countFilters(query)).toBe(3);

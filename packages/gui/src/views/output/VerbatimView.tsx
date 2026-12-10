@@ -26,7 +26,7 @@ export function VerbatimView({ response }: { response: ToolResponse<ToolName> })
 }
 
 function Result({ response, json }: { response: ToolResponse<ToolName>; json: string }) {
-  if (!isResultOf(response, "map_claims")) return <Json text={json} />;
+  if (!isResultOf(response, "claims_map")) return <Json text={json} />;
 
   // The GDF is shown as a multi-line string of JavaScript, with its line breaks.
   const { graph } = response.result;
