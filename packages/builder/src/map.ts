@@ -11,10 +11,10 @@ const COLUMNS = ["id", "x", "y", "radius", "cluster", "zones"];
 
 /**
  * Writes the claim map, with the zones of each claim, the zone graph, and the shapes
- * of zones.
+ * of zones. Returns the ids of the claims on the map.
  */
-export async function writeMap(snapshot: Snapshot, folder: string): Promise<void> {
-  // claim_map is not a standard table: only its known columns are kept.
+export async function writeMap(snapshot: Snapshot, folder: string): Promise<string[]> {
+  // Only the fields of claim_map that the specification defines are kept.
   const claims: { id: string; x: string; y: string; radius: string; cluster: string }[] = [];
   for await (const { claim_id, x, y, radius, cluster } of readTable(snapshot, "data/claim_map.csv")) {
     claims.push({ id: claim_id, x, y, radius, cluster });
@@ -27,4 +27,5 @@ export async function writeMap(snapshot: Snapshot, folder: string): Promise<void
   await writeFile(join(folder, "map.csv"), stringify(rows, { columns: COLUMNS }));
   await writeFile(join(folder, "zones.gdf"), writeZoneGraph(graph));
   await writeFile(join(folder, "zone_shapes.json"), JSON.stringify(shapes) + "\n");
+  return claims.map(({ id }) => id);
 }

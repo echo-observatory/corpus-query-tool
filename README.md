@@ -21,10 +21,33 @@ without code. It is made by [OuestWare](https://www.ouestware.com/en/) for
 ## Inputs
 
 The tool reads a
-[corpus snapshot](https://github.com/echo-observatory/obs-corpus-snapshot), as
-a zip or a folder, once `docs-to-map` has added its `claim_map` resource.
-From it, the builder only reads `datapackage.json` and three tables: the
-inferred claims, the inferred actors, and the claim map.
+[corpus snapshot](https://github.com/echo-observatory/obs-corpus-snapshot) of
+specification 2.x, as a zip or a folder, once `docs-to-map` has added its
+`claim_map` resource. From it, the builder only reads `datapackage.json` and
+three tables: the inferred claims, the inferred actors, and the claim map. It
+assumes the snapshot is valid: its producer runs the reference validator.
+
+A release is public, so it only carries what the snapshot labels `public`
+(specification, section 4.6; an unlabelled field counts as restricted):
+
+- The builder refuses a snapshot if any field it needs is not public: the
+  claims' `id`, `actor_id` and `text`, the actors' `id` and
+  `canonical_name`, and the fields of `claim_map`.
+- Any other field that is not public is left out, and the builder says so.
+  So are the corpus attributes that are not public.
+
+Fields and corpus attributes there to retrace the method, whose `purpose`
+is `method` (section 4.7), are left out too: they are noise to an analyst.
+`--all-fields` keeps them. The ids that join the tables are always kept.
+
+The builder also refuses:
+
+- a 1.x snapshot: make it again with `obs-corpus-assembler`, then
+  `docs-to-map`;
+- a stale map: the last revision that wrote `claim_map` was computed from
+  something that a later revision changed (section 4.5). Run `docs-to-map`
+  again;
+- claims that are not on the map.
 
 ## Outputs
 
@@ -124,11 +147,14 @@ scripts): there is nothing to run before.
 ### Build a release from a snapshot
 
 ```sh
-npm run build-release -- [--force] [--corpus-version <v>] <snapshot> <release folder>
+npm run build-release -- [--force] [--corpus-version <v>] [--all-fields] <snapshot> <release folder>
 ```
 
 - `--force` replaces a non-empty folder.
-- `--corpus-version` is required if `datapackage.json` has no `version`.
+- `--corpus-version` is used if `datapackage.json` has no `version`. Without
+  either, the version is the snapshot's identity: its creation and its last
+  revision, as in bundle file names (`20261128T062536Z_r1`).
+- `--all-fields` also keeps the fields there to retrace the method.
 
 ### Build Mode A for a release
 

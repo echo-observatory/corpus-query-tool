@@ -5,13 +5,14 @@ const { parseArgs } = require("node:util");
 const { buildRelease } = require("@corpus-query-tool/builder");
 
 const USAGE =
-  "Usage: build-release [--force] [--corpus-version <version>] <snapshot zip or folder> <release folder>\n" +
-  "--corpus-version is required when the snapshot has no version.";
+  "Usage: build-release [--force] [--corpus-version <version>] [--all-fields] <snapshot zip or folder> <release folder>\n" +
+  "--corpus-version: when the snapshot has no version; else the snapshot's creation and last revision.\n" +
+  "--all-fields: also keeps the fields there to retrace the method.";
 
 let args;
 try {
   args = parseArgs({
-    options: { force: { type: "boolean" }, "corpus-version": { type: "string" } },
+    options: { force: { type: "boolean" }, "corpus-version": { type: "string" }, "all-fields": { type: "boolean" } },
     allowPositionals: true,
   });
 } catch (error) {
@@ -36,6 +37,8 @@ buildRelease({
   gui,
   force: args.values.force,
   corpusVersion: args.values["corpus-version"],
+  allFields: args.values["all-fields"],
+  log: (message) => console.warn(message),
 }).then(
   () => console.log(`Release built in ${out}`),
   (error) => {
