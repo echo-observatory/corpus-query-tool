@@ -55,6 +55,11 @@ Each corpus is built into a **release**: a static folder with the GUI, the
 engine (`engine.js`), the data, and a manifest. Any web host can serve it, as
 the public GUI of the corpus.
 
+A release keeps the snapshot's descriptions, which the tool
+`corpus_description` gives agents: what the corpus is, how its statements,
+claims and map were made, its public corpus attributes (such as its topic
+anchor), and what each field of the results means.
+
 Agents reach a release through one of two MCP servers:
 
 - **Mode A** embeds one release. One binary per OS.

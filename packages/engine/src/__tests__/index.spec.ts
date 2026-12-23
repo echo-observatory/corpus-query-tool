@@ -20,7 +20,12 @@ describe("createEngine", () => {
 
   it("lists its tools", async () => {
     const engine = await createEngine(hostOf(FILES));
-    expect(engine.describe().map((tool) => tool.name)).toEqual(["claims_list", "actors_list", "claims_map"]);
+    expect(engine.describe().map((tool) => tool.name)).toEqual([
+      "claims_list",
+      "actors_list",
+      "claims_map",
+      "corpus_description",
+    ]);
   });
 
   it("gives all claims", async () => {
@@ -41,7 +46,7 @@ describe("createEngine", () => {
       expect(await engine.runAny({ tool, params: {} })).toEqual({
         ok: false,
         query: { tool, params: {} },
-        error: `Unknown tool "${tool}". Available tools: claims_list, actors_list, claims_map.`,
+        error: `Unknown tool "${tool}". Available tools: claims_list, actors_list, claims_map, corpus_description.`,
       });
     }
   });

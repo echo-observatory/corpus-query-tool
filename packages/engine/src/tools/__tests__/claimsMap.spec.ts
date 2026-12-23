@@ -71,6 +71,7 @@ describe("claims_map", () => {
     const [nodes, edges] = MAP_FILES["data/zones.gdf"].split("\n").filter((line) => line.includes("def>"));
     const engine = await createEngine(
       hostOf({
+        "data/corpus.json": MAP_FILES["data/corpus.json"],
         "data/actors.csv": FILES["data/actors.csv"],
         "data/claims.csv": "id,actor,text,from,to\n" + zones.map((_, i) => `claim-${i},actor-1,Text.,,\n`).join(""),
         "data/map.csv": "id,x,y,radius,cluster,zones\n" + zones.map((z, i) => `claim-${i},${i},0,1,0,${z}\n`).join(""),
