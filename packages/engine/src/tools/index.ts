@@ -2,6 +2,7 @@ import { actorsList } from "./actorsList";
 import { claimsList } from "./claimsList";
 import { claimsMap } from "./claimsMap";
 import { claimsTimeSeries } from "./claimsTimeSeries";
+import { corpusDescription } from "./corpusDescription";
 import type { ToolError, ToolSuccess } from "./tool";
 
 /**
@@ -20,6 +21,7 @@ export const TOOLS = {
   [actorsList.name]: actorsList,
   [claimsMap.name]: claimsMap,
   [claimsTimeSeries.name]: claimsTimeSeries,
+  [corpusDescription.name]: corpusDescription,
 };
 type Tools = typeof TOOLS;
 

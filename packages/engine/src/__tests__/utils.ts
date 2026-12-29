@@ -13,8 +13,39 @@ export function streamOf(text: string, chunkSize = 1024): ReadableStream<Uint8Ar
   });
 }
 
-// The map files of a release with up to 3 claims: claim-1, claim-2 and claim-3.
+function field(name: string, source: string, purpose = "analysis") {
+  return { name, source, type: "string", description: `The ${source}.`, purpose };
+}
+
+// The description of a corpus, as the builder writes it: the release has
+// fields that no tool returns, such as score.
+export const CORPUS_DESCRIPTION = {
+  name: "test",
+  title: "Test corpus",
+  description: "A corpus to test.",
+  methods: { statements: "How statements are made.", claims: "How claims are made.", map: "How the map is made." },
+  attributes: [{ name: "topic_anchor", value: "The anchor.", description: "The topic anchor.", purpose: "analysis" }],
+  all_fields: false,
+  fields: {
+    claims: [
+      field("id", "inferred_claims.id", "method"),
+      field("actor", "inferred_claims.actor_id", "method"),
+      field("text", "inferred_claims.text"),
+      field("score", "inferred_claims.score"),
+    ],
+    actors: [field("id", "inferred_actors.id", "method"), field("name", "inferred_actors.canonical_name")],
+    map: [
+      field("id", "claim_map.claim_id", "method"),
+      field("x", "claim_map.x"),
+      field("cluster", "claim_map.cluster"),
+    ],
+  },
+};
+
+// The map files of a release with up to 3 claims: claim-1, claim-2 and
+// claim-3, and its description.
 export const MAP_FILES = {
+  "data/corpus.json": JSON.stringify(CORPUS_DESCRIPTION),
   "data/map.csv":
     "id,x,y,radius,cluster,zones\n" +
     "claim-1,0,0,1,0,A1 B1\n" +

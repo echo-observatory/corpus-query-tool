@@ -42,7 +42,27 @@ export interface ClaimMap {
   zoneGraph: ZoneGraph;
 }
 
+// A field of the release, described for agents with the snapshot's words.
+export interface FieldDescription {
+  name: string;
+  // The snapshot field, as "resource.field": descriptions name fields so
+  source: string;
+  type: string;
+  description: string;
+  purpose: "analysis" | "method";
+}
+
+// What the corpus is and how it was made, from data/corpus.json.
+export interface CorpusDescription {
+  title: string;
+  description: string | null;
+  methods: { statements: string | null; claims: string | null; map: string | null };
+  attributes: { name: string; value: unknown; description: string; purpose: "analysis" | "method" }[];
+  fields: { claims: FieldDescription[]; actors: FieldDescription[]; map: FieldDescription[] };
+}
+
 export interface Corpus {
+  description: CorpusDescription;
   claims: Claim[];
   // One per claim, in the same order
   searchRows: SearchRow[];
@@ -104,6 +124,7 @@ export async function loadCorpus(host: EngineHost): Promise<Corpus> {
 
   const searchRows = claims.map(({ text, actor }) => ({ text: foldText(text), actor: foldText(actor.name) }));
   const dated = claims.some((claim) => claim.from !== null);
+  const description = (await new Response(await host.readFile("data/corpus.json")).json()) as CorpusDescription;
 
-  return { claims, searchRows, map, dated };
+  return { description, claims, searchRows, map, dated };
 }

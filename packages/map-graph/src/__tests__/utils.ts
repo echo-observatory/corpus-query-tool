@@ -1,5 +1,5 @@
-import exampleMap from "../../../../examples/wikinews-tech-500/data/claim_map.csv?raw";
 import type { Point } from "../types";
+import exampleMap from "./example_map.csv?raw";
 
 // 25 points, on a 5 x 5 square.
 export function square(name: string, x: number, y: number): Point[] {
@@ -10,7 +10,9 @@ export function square(name: string, x: number, y: number): Point[] {
   return points;
 }
 
-// The claim map of the example corpus.
+// The claim map of the example corpus as it was when the expected values
+// were computed with a separate Python implementation (snapshot 1.0.0, before
+// the corpus was made again). Frozen, so that those values still hold.
 export function readExample(): Point[] {
   const [header, ...rows] = exampleMap.trim().split(/\r?\n/);
   const columns = header.split(",");

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 
 // The only snapshot files the builder may read: a snapshot also holds
-// confidential files. This is an allow-list (see specs/input.md).
+// restricted files. This is an allow-list (see the README, Inputs).
 const SNAPSHOT_FILES = [
   "datapackage.json",
   "data/inferred_claims.csv",

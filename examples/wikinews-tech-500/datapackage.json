@@ -2,28 +2,27 @@
   "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
   "name": "wikinews-tech-500",
   "title": "Wikinews technology, 500 articles",
-  "created": "2026-11-28T06:25:36Z",
+  "created": "2026-12-23T20:54:22Z",
   "snapshot": {
-    "spec_version": "1.0.0",
+    "spec_version": "2.1.0",
     "producer": {
       "name": "obs-corpus-assembler",
-      "version": "0.2.1.dev4+gff6578aa4"
+      "version": "0.5.1.dev2+g6a7d0ce47"
     },
     "statement_inference": {
-      "description": "Statements inferred from each document by Karaage 1.4.0 (commit a2d5731), profile qwen3.5-9b: model qwen/qwen3.5-9b (mlx 4bit) on lmstudio, without paraphrasing of the statements too close to their source's wording. Rejected statements are left out. A document whose inference failed has inference_status failed and no statements; a partial one may miss some.",
+      "description": "Statements inferred from each document by Karaage 3.1.0 (commit 79e2dbd), profile qwen3.6-35b-a3b: model qwen/qwen3.6-35b-a3b (mlx 4bit) on lmstudio. Statements are not paraphrased (Karaage 3.0.0 and later): they can be close to the source's wording, and the claims are distanced from it in claim inference (claim_inference). Rephrasing took the corpus's topic anchor (corpus_attributes, topic_anchor) as a nudge toward the context that connects a statement to the centre of the corpus's discussion; it doesn't change what a statement claims, and drops none. Each valid statement was articulated with the anchor (inferred_statements, articulation). Only the actors the text names as quoted or cited got statements, not the text's own voice. Rejected statements are left out. A document whose inference failed has inference_status failed and no statements; a partial one may miss some.",
       "tool": "karaage",
-      "version": "1.4.0",
-      "commit": "a2d5731c0a374e57bc637b2a34e65adc75ccc296",
-      "profile": "qwen3.5-9b",
+      "version": "3.1.0",
+      "commit": "79e2dbde53f9484898b855d3fb224d2ea97aa078",
+      "profile": "qwen3.6-35b-a3b",
       "profile_settings": {
-        "name": "qwen3.5-9b",
-        "description": "Qwen3.5 9B on LM Studio, MLX 4-bit, with reasoning off. Default profile; the prompts were written for this model.",
+        "name": "qwen3.6-35b-a3b",
+        "description": "Qwen3.6 35B-A3B on LM Studio, MLX 4-bit, with reasoning off. Default profile: a mixture-of-experts model, faster than Qwen3.5 9B and more accurate in the attribution eval.",
         "context_tokens": 8000,
         "temperature": 0.0,
-        "embedding_model": "intfloat/multilingual-e5-large-instruct",
         "backends": {
           "lmstudio": {
-            "model": "qwen/qwen3.5-9b",
+            "model": "qwen/qwen3.6-35b-a3b",
             "reasoning_off": "request-parameter",
             "format": "mlx",
             "quantization": "4bit"
@@ -33,7 +32,7 @@
         "custom": false
       },
       "backend": "lmstudio",
-      "model": "qwen/qwen3.5-9b",
+      "model": "qwen/qwen3.6-35b-a3b",
       "model_build": {
         "publisher": "qwen",
         "format": "mlx",
@@ -41,30 +40,166 @@
         "loaded": true,
         "context_length": 8192
       },
-      "paraphrase": false
+      "topic_anchor": "The discussion is about digital technology: the companies, developers, users and authorities that make, sell, use and regulate computers, software, the internet and online services, consumer electronics, video games and telecommunications networks. Products and services belong to it as they are developed, launched, changed or discontinued. Business belongs to it insofar as it concerns technology companies, such as their deals, competition and results. Law belongs to it insofar as it applies to technology, such as copyright, privacy and competition rules, and the courts and regulators that enforce them.",
+      "articulation": true,
+      "narrator": "set-aside"
     },
     "claim_inference": {
-      "description": "Naive claim inference by claim-builder-naive 0.1.0, config default. Actors: statements whose actor names are equal once lowercased and trimmed get the same actor; Karaage's aliases are not used. An actor's canonical_name is the spelling found in most documents, and its kind the non-null kind given in most documents. Statements in a text's own voice (Karaage's base_author) are set aside. Claims: each actor's statements are grouped by complete-linkage clustering, so that every two statements of a claim have embeddings of their text (intfloat/multilingual-e5-large-instruct) at most 0.08 apart in cosine distance, and come from documents published at most 30 days apart. Statements of undated documents are grouped only with each other. A claim's text is the text of its most central statement, the one with the smallest mean cosine distance to the others, and the first by id on a tie (so always the first of a two-statement claim). start_date and end_date are the earliest and latest publication dates of the documents of its statements, and null for claims from undated documents.",
-      "tool": "claim-builder-naive",
-      "version": "0.1.0",
-      "commit": "ef7d480475652f2adf729b05a433cb8e2f542529",
+      "description": "Claim inference by claim-builder 0.2.0, config default. Actors: Karaage's actors are matched on their names, casefolded, without bracketed parts, with hyphens and punctuation as spaces, \"og\", \"and\" and \"et\" as \"&\", and spaces left out. Those with the same canonical name are one actor; besides, an alias of one Karaage actor matching the canonical name of another links them, directly or through others, unless its aliases match several actors; two aliases alone don't. A link is refused when it would put a person and an organisation in one actor, when the two canonical names share no word and neither is the other's acronym, or when they are person names that share only a first name or whose middle names differ. Sources the text only describes, and actors whose canonical name is a description (\"the chairman\"), are never matched across documents. Descriptions are not used. An actor's canonical_name is the spelling found in most documents, and its kind the non-null kind given in most documents. Statements in a text's own voice (Karaage's base_author) are set aside. Claims: each actor's statements are grouped by complete-linkage clustering, so that every two statements of a claim have embeddings of their text (intfloat/multilingual-e5-large-instruct) at most 0.08 apart in cosine distance, and come from documents published at most 30 days apart. Statements of undated documents are grouped only with each other. A claim of one statement is that statement; a claim of several is a summary of what they share, written by an LLM (profile qwen3.6-35b-a3b) and kept when an LLM check finds it claims what they claim, otherwise the text of its most central statement, the one with the smallest mean cosine distance to the others, and the first by id on a tie. A claim is measured against the source: the excerpts its statements come from (or its statements, when the source wasn't given). When more than 30% of its word pairs are found in one excerpt, or it copies 8 ordinary words or more in a row from one, names and figures (spaCy en_core_web_md) left out, it is too close, and it is paraphrased by the LLM with Karaage's method: up to three attempts, each kept when its embedding's cosine to the claim is at least 0.75, an LLM check finds it claims exactly what the claim does, and it is no longer too close. A claim still too close is rejected (valid false). A claim none of whose statements Karaage found to show its link to the topic anchor, and some of which have a connection to it, gets a context: one or two sentences written by the LLM from those connections only, never from the statements, and kept only when fewer than 30% of its word pairs are found in one connection and it copies fewer than 8 ordinary words in a row from one, within three attempts. Each kept claim gets a short version (text_short): a telegraphic label of at most 100 characters, written by the LLM from the claim's final text alone, and kept when an LLM check finds it says nothing the claim doesn't support (it may say less), within three attempts; otherwise the claim has none. It is not measured against the source, since it only drops words from a text that was. A claim's articulation is explicit when Karaage found one of its statements to show its link to the topic anchor, connected when none does and some have a connection, and unarticulable, a flag, when Karaage found all its statements unarticulable. start_date and end_date are the earliest and latest publication dates of the documents of its statements, and null for claims from undated documents. A claim's voice is narrator when all its statements are in a text's own voice, quoted when none is, and mixed otherwise. 95 claims were rejected, too close to the source, and left out of the bundle; their statements have no claim (claim_status claim-rejected).",
+      "tool": "claim-builder",
+      "version": "0.2.0",
+      "commit": "1c87e007d1bacac7d668ccfa31e8d72103f79ff2",
       "config": "default",
       "settings": {
         "embedding_model": "intfloat/multilingual-e5-large-instruct",
-        "embedded_field": "text",
         "max_cosine_distance": 0.08,
         "window_days": 30,
-        "base_author": "set-aside"
+        "base_author": "set-aside",
+        "summarise": true,
+        "paraphrase": true,
+        "context": true,
+        "short": true,
+        "short_max_chars": 100,
+        "profile": "qwen3.6-35b-a3b"
+      },
+      "llm": {
+        "profile": "qwen3.6-35b-a3b",
+        "profile_settings": {
+          "name": "qwen3.6-35b-a3b",
+          "description": "Qwen3.6 35B-A3B on LM Studio, MLX 4-bit, with reasoning off: Karaage's default model.",
+          "context_tokens": 8000,
+          "temperature": 0.0,
+          "backends": {
+            "lmstudio": {
+              "model": "qwen/qwen3.6-35b-a3b",
+              "reasoning_off": "request-parameter",
+              "format": "mlx",
+              "quantization": "4bit"
+            }
+          },
+          "seed": null,
+          "custom": false
+        },
+        "backend": "lmstudio",
+        "model": "qwen/qwen3.6-35b-a3b",
+        "model_reported": "qwen/qwen3.6-35b-a3b",
+        "model_build": {
+          "publisher": "qwen",
+          "format": "mlx",
+          "quantization": "4bit",
+          "loaded": true,
+          "context_length": 8192
+        }
       }
     },
     "corpus_attributes": [
       {
-        "name": "docs_to_map",
+        "name": "topic_anchor",
+        "value": "The discussion is about digital technology: the companies, developers, users and authorities that make, sell, use and regulate computers, software, the internet and online services, consumer electronics, video games and telecommunications networks. Products and services belong to it as they are developed, launched, changed or discontinued. Business belongs to it insofar as it concerns technology companies, such as their deals, competition and results. Law belongs to it insofar as it applies to technology, such as copyright, privacy and competition rules, and the courts and regulators that enforce them.",
+        "description": "The corpus's topic anchor, which articulation refers to: a short English description of the centre of the corpus's discussion, an output of obs-topic-anchor written from the query. A person may have rewritten it since.",
+        "sharing": "public"
+      },
+      {
+        "name": "topic_anchor_origin",
+        "purpose": "method",
         "value": {
+          "language": "en",
+          "rationale": "Not generated from a query: the dataset has none. Written by hand for the corpus-query-tool demo, from the dataset's selection criteria (technology categories, and the law and business around them), following obs-topic-anchor's principles."
+        },
+        "description": "Where the topic anchor comes from: the language of the query it was written from (language), and obs-topic-anchor's reading of the query (rationale), which is the model's even when a person rewrote the anchor.",
+        "sharing": "public"
+      }
+    ],
+    "files": [
+      {
+        "path": "reports/",
+        "sharing": "public"
+      },
+      {
+        "path": "reports/map/",
+        "sharing": "public"
+      }
+    ],
+    "reports": [
+      {
+        "path": "reports/statements/index.html",
+        "step": "Infer statements",
+        "description": "Karaage's overview of the run: the method, the figures, every document with a link to its own page, and every error and warning; with a page per document, which anchors each statement by its id.",
+        "mediatype": "text/html",
+        "links": {
+          "source_documents": "reports/statements/{id}.html",
+          "inferred_statements": "reports/statements/{source_document_id}.html#{id}"
+        }
+      },
+      {
+        "path": "reports/claims/index.html",
+        "step": "Infer claims",
+        "description": "The claim builder's report: the method, the figures and checks, reading lists, every claim by outcome, the actor reconciliation, and a page per actor with how each claim was grouped, written, measured against its source, paraphrased and articulated, each statement linking to Karaage's page.",
+        "mediatype": "text/html",
+        "links": {
+          "inferred_actors": "reports/claims/actors/{id}.html",
+          "inferred_claims": "reports/claims/actors/{actor_id}.html#{id}"
+        }
+      },
+      {
+        "path": "reports/claims/claims.json",
+        "step": "Infer claims",
+        "description": "The claim builder's profile of its output, as JSON: figures, checks and reading lists.",
+        "mediatype": "application/json"
+      },
+      {
+        "path": "reports/validation/validation.json",
+        "step": "Validate",
+        "description": "The reference validator's report on the bundle before the reports were added; the bundle was validated again with them, with the same verdict.",
+        "mediatype": "application/json"
+      },
+      {
+        "path": "reports/assembler/index.html",
+        "step": "Report",
+        "description": "obs-corpus-assembler's report of the run: the steps, the tools as run, and what went right and wrong. The overview to check first.",
+        "mediatype": "text/html"
+      },
+      {
+        "path": "reports/assembler/assembler.json",
+        "step": "Report",
+        "description": "The same report, as JSON.",
+        "mediatype": "application/json"
+      },
+      {
+        "path": "reports/map/index.html",
+        "step": "Map",
+        "description": "docs-to-map's monitoring report: the method, each step of the layout and the clusters, with pictures of the map and examples of the claims.",
+        "mediatype": "text/html"
+      },
+      {
+        "path": "reports/map/map.json",
+        "step": "Map",
+        "description": "docs-to-map's record of the run: version, settings, the layout's gravity search and overlap removal, the clustering's layers, durations, and the validation of the input bundle and of the new one before these reports were added.",
+        "mediatype": "application/json"
+      }
+    ],
+    "revisions": [
+      {
+        "revision": 1,
+        "at": "2026-12-23T21:26:47Z",
+        "tool": {
+          "name": "docs-to-map",
+          "version": "2.0.1.dev1+g4ce3df518"
+        },
+        "description": "Added claim_map: where each claim sits on a semantic map, its dot and its cluster, from the claims' texts, with docs-to-map's report and record in reports/map/. The settings are docs-to-map's: its version and commit, when it ran, its config and settings, the layout's gravity and dot radius, and the numbers of claims, clusters and claims left as noise.",
+        "reads": [
+          "inferred_claims.id",
+          "inferred_claims.text"
+        ],
+        "writes": [
+          "claim_map",
+          "reports/map/"
+        ],
+        "settings": {
           "tool": "docs-to-map",
-          "version": "1.0.1.dev2+g598a3da12",
-          "commit": "598a3da12d28a315022681fb67ae80b232cea6da",
-          "started_at": "2026-11-28T07:06:52Z",
+          "version": "2.0.1.dev1+g4ce3df518",
+          "commit": "4ce3df5183d6a60e259b0dfbcdfc6aca72af2128",
+          "started_at": "2026-12-23T21:25:23Z",
           "config": "default",
           "settings": {
             "embedding_model": "intfloat/multilingual-e5-large-instruct",
@@ -90,16 +225,15 @@
             "cluster_min_cluster_size": 5,
             "seed": 1998
           },
-          "items": 949,
-          "clusters": 45,
-          "noise": 335,
+          "items": 1431,
+          "clusters": 65,
+          "noise": 632,
           "layout": {
             "gravity": 0.0,
             "capped": false,
-            "radius": 10.526104145688656
+            "radius": 14.060629600809884
           }
-        },
-        "description": "How the claim_map resource was made by docs-to-map: its version and commit, when it ran, its config and settings, the layout's gravity and dot radius, and the number of clusters and of claims left as noise."
+        }
       }
     ]
   },
@@ -111,6 +245,7 @@
       "format": "csv",
       "mediatype": "text/csv",
       "encoding": "utf-8",
+      "description": "One row per source document: a text as collected (an article, a post), with its full text, its bibliographic metadata, and how translation and statement inference went on it. Statements point to it by source_document_id.",
       "schema": {
         "fields": [
           {
@@ -119,7 +254,8 @@
             "constraints": {
               "required": true
             },
-            "description": "Document id, unique in the snapshot."
+            "description": "Document id, unique in the snapshot; statements point to it by source_document_id. It has no meaning outside the snapshot.",
+            "sharing": "public"
           },
           {
             "name": "text",
@@ -127,7 +263,8 @@
             "constraints": {
               "required": true
             },
-            "description": "Full text of the document; reference for statement offsets."
+            "description": "Full text of the document, normalised (Unicode NFC, \\n line endings), the English translation when the document was translated (original_text then holds the source). Statements' char_start and char_end point into it, in Unicode code points.",
+            "sharing": "public"
           },
           {
             "name": "origin_system",
@@ -135,7 +272,8 @@
             "constraints": {
               "required": true
             },
-            "description": "System the document was obtained from, e.g. newsapi."
+            "description": "System the document was obtained from (an API, a scraper, an archive), e.g. newsapi.",
+            "sharing": "public"
           },
           {
             "name": "origin_id",
@@ -143,7 +281,8 @@
             "constraints": {
               "required": true
             },
-            "description": "Id of the document in origin_system."
+            "description": "Id of the document in origin_system: with origin_system, how to find the document again outside the snapshot.",
+            "sharing": "public"
           },
           {
             "name": "type",
@@ -151,7 +290,8 @@
             "constraints": {
               "required": true
             },
-            "description": "Kind of document, e.g. article."
+            "description": "Kind of document, e.g. article.",
+            "sharing": "public"
           },
           {
             "name": "updated_at",
@@ -160,43 +300,45 @@
             "constraints": {
               "required": true
             },
-            "description": "Last time this document was created or modified in the corpus (UTC)."
+            "description": "Last time the document was created or modified in the corpus, in UTC.",
+            "sharing": "public"
           },
           {
             "name": "published_at",
             "type": "date",
-            "description": "Publication date (day precision)."
+            "description": "Day the document was published.",
+            "sharing": "public"
           },
           {
             "name": "title",
             "type": "string",
-            "description": "Headline or title."
+            "description": "Headline or title of the document, in English when the document was translated (original_title then holds the source's).",
+            "sharing": "public"
           },
           {
             "name": "url",
             "type": "string",
             "format": "uri",
-            "description": "Public URL of the document."
-          },
-          {
-            "name": "main_point",
-            "type": "string",
-            "description": "The document's main point, as identified by the producer's analysis."
-          },
-          {
-            "name": "monitoring_report_path",
-            "type": "string",
-            "description": "Path of the latest processing monitoring report, relative to the bundle root and starting with monitoring/."
+            "description": "Public URL of the document, where a reader can find it; null when the input gave none, or a value that isn't a URL.",
+            "sharing": "public"
           },
           {
             "name": "license",
             "type": "string",
-            "description": "Flex: Licence of the article, to keep with any copy of it, with its url (CC BY 2.5 or CC BY 4.0)."
+            "description": "The document's licence, as the input gives it, e.g. CC BY 4.0; null when unknown.",
+            "sharing": "public"
+          },
+          {
+            "name": "main_point",
+            "type": "string",
+            "description": "The document's main point, in English, as Karaage identified it; null when statement inference failed on the document.",
+            "sharing": "public"
           },
           {
             "name": "categories",
             "type": "array",
-            "description": "Flex: Wikinews categories of the article."
+            "description": "Flex: Wikinews categories of the article.",
+            "sharing": "public"
           },
           {
             "name": "inference_status",
@@ -209,7 +351,8 @@
                 "failed"
               ]
             },
-            "description": "Flex: Karaage's status for the document. ok: every step ran without error. partial: some excerpts or statements failed, and statements may be missing. failed: a step failed as a whole, and the document has no statements and no main point."
+            "description": "How statement inference went on the document: Karaage's status. ok: every step ran without error. partial: some excerpts or statements failed, and statements may be missing. failed: a step failed as a whole, or the document's translation failed (translation_status), and the document has no statements and no main point.",
+            "sharing": "public"
           }
         ],
         "primaryKey": [
@@ -224,6 +367,7 @@
       "format": "csv",
       "mediatype": "text/csv",
       "encoding": "utf-8",
+      "description": "One row per inferred actor: a person or an organisation that makes claims, reconciled by the claim builder across the names the documents give it. Claims point to it by actor_id; a statement reaches its actor through its claim. Only actors with a claim in the bundle are rows.",
       "schema": {
         "fields": [
           {
@@ -232,7 +376,8 @@
             "constraints": {
               "required": true
             },
-            "description": "Actor id, unique in the snapshot."
+            "description": "Actor id, unique in the snapshot; claims point to it by actor_id.",
+            "sharing": "public"
           },
           {
             "name": "canonical_name",
@@ -240,7 +385,8 @@
             "constraints": {
               "required": true
             },
-            "description": "Canonical name of the actor."
+            "description": "The actor's name, as the claim builder settled on it among the names the documents give (statements keep those in raw_actor_aliases).",
+            "sharing": "public"
           },
           {
             "name": "kind",
@@ -251,7 +397,8 @@
                 "organisation"
               ]
             },
-            "description": "Kind of actor: person or organisation; null when unknown."
+            "description": "Kind of actor: person or organisation; null when unknown.",
+            "sharing": "public"
           }
         ],
         "primaryKey": [
@@ -266,6 +413,7 @@
       "format": "csv",
       "mediatype": "text/csv",
       "encoding": "utf-8",
+      "description": "One row per inferred statement: a short English statement that an actor makes in one excerpt of one source document, as Karaage found it, with the position of that excerpt in the document's text. A statement normally belongs to one claim (claim_id); claim_status says why one belongs to none. Kept mainly to retrace how the claims were made.",
       "schema": {
         "fields": [
           {
@@ -274,7 +422,8 @@
             "constraints": {
               "required": true
             },
-            "description": "Statement id, unique in the snapshot."
+            "description": "Statement id, unique in the snapshot.",
+            "sharing": "public"
           },
           {
             "name": "source_document_id",
@@ -282,12 +431,28 @@
             "constraints": {
               "required": true
             },
-            "description": "Document the statement was inferred from."
+            "description": "The document the statement was inferred from (source_documents.id).",
+            "sharing": "public"
           },
           {
             "name": "claim_id",
             "type": "string",
-            "description": "Claim the statement belongs to; null when set aside."
+            "description": "The claim the statement belongs to (inferred_claims.id); null when it is in no claim, and claim_status says why.",
+            "sharing": "public"
+          },
+          {
+            "name": "claim_status",
+            "type": "string",
+            "constraints": {
+              "required": true,
+              "enum": [
+                "claimed",
+                "set-aside",
+                "claim-rejected"
+              ]
+            },
+            "description": "Whether the statement is in a claim: claimed, in the claim of claim_id; set-aside, the claim builder kept it out of every claim; claim-rejected, its claim was rejected, too close to its source, and left out of the bundle.",
+            "sharing": "public"
           },
           {
             "name": "text",
@@ -295,7 +460,8 @@
             "constraints": {
               "required": true
             },
-            "description": "The statement, in English."
+            "description": "The statement, in English: what the actor says or holds in one excerpt of the document, rephrased by Karaage. Its actor is its claim's.",
+            "sharing": "public"
           },
           {
             "name": "inferred_at",
@@ -304,7 +470,8 @@
             "constraints": {
               "required": true
             },
-            "description": "When the statement was inferred (UTC)."
+            "description": "When the statement was inferred, in UTC.",
+            "sharing": "public"
           },
           {
             "name": "inference_tool",
@@ -312,7 +479,8 @@
             "constraints": {
               "required": true
             },
-            "description": "Name of the statement inference tool."
+            "description": "Name of the statement inference tool, karaage.",
+            "sharing": "public"
           },
           {
             "name": "inference_version",
@@ -320,7 +488,8 @@
             "constraints": {
               "required": true
             },
-            "description": "Version of the statement inference tool."
+            "description": "Version of the statement inference tool.",
+            "sharing": "public"
           },
           {
             "name": "source_text_length",
@@ -329,7 +498,8 @@
               "required": true,
               "minimum": 1
             },
-            "description": "Length of the document text at inference time, in code points."
+            "description": "Length of the document's text when the statement was inferred, in Unicode code points. When it differs from the text's current length, the text changed since, and the offsets are approximate.",
+            "sharing": "public"
           },
           {
             "name": "char_start",
@@ -338,7 +508,8 @@
               "required": true,
               "minimum": 0
             },
-            "description": "Start of the source excerpt, 0-based, inclusive, in code points."
+            "description": "Start of the excerpt the statement was inferred from, in the document's text: 0-based, inclusive, in Unicode code points.",
+            "sharing": "public"
           },
           {
             "name": "char_end",
@@ -347,17 +518,14 @@
               "required": true,
               "minimum": 1
             },
-            "description": "End of the source excerpt, exclusive, in code points."
-          },
-          {
-            "name": "text_short",
-            "type": "string",
-            "description": "A shorter version of the statement, in English."
+            "description": "End of that excerpt, exclusive, in Unicode code points: the excerpt is text[char_start:char_end].",
+            "sharing": "public"
           },
           {
             "name": "raw_actor_aliases",
             "type": "array",
-            "description": "Names given to the speaker by statement inference, before reconciliation (JSON array)."
+            "description": "The names Karaage gave the speaker in this document, before the claim builder reconciled them into an actor (JSON array).",
+            "sharing": "public"
           },
           {
             "name": "inference_profile",
@@ -365,7 +533,23 @@
             "constraints": {
               "required": true
             },
-            "description": "Flex: the Karaage profile that inferred the statement."
+            "purpose": "method",
+            "description": "Flex: the Karaage profile that inferred the statement; its settings are in snapshot.statement_inference.",
+            "sharing": "public"
+          },
+          {
+            "name": "articulation",
+            "type": "string",
+            "constraints": {
+              "enum": [
+                "explicit",
+                "text",
+                "general_knowledge",
+                "unarticulable"
+              ]
+            },
+            "description": "How the statement connects to the corpus's topic anchor (corpus_attributes, topic_anchor), as Karaage articulated it. explicit: the statement shows its link to the anchor. text, general_knowledge: it doesn't, and a connection was written from the text or from general knowledge. unarticulable: none was found; the statement stays. Null without an anchor. The connection itself is left out: it can hold the source's wording.",
+            "sharing": "public"
           }
         ],
         "primaryKey": [
@@ -404,6 +588,7 @@
       "format": "csv",
       "mediatype": "text/csv",
       "encoding": "utf-8",
+      "description": "One row per inferred claim: one or more similar statements by the same actor over a short period, restated as one English text by the claim builder. The main unit of analysis. Its statements are the rows of inferred_statements whose claim_id is its id. Claims the builder rejected are not rows.",
       "schema": {
         "fields": [
           {
@@ -412,7 +597,8 @@
             "constraints": {
               "required": true
             },
-            "description": "Claim id, unique in the snapshot."
+            "description": "Claim id, unique in the snapshot; its statements point to it by claim_id.",
+            "sharing": "public"
           },
           {
             "name": "actor_id",
@@ -420,7 +606,8 @@
             "constraints": {
               "required": true
             },
-            "description": "The actor making the claim."
+            "description": "The actor who makes the claim (inferred_actors.id).",
+            "sharing": "public"
           },
           {
             "name": "text",
@@ -428,7 +615,14 @@
             "constraints": {
               "required": true
             },
-            "description": "The claim, restated as one English text."
+            "description": "The claim, in English: what the actor claims, restated by the claim builder as one text from one or more similar statements made over a short period.",
+            "sharing": "public"
+          },
+          {
+            "name": "text_short",
+            "type": "string",
+            "description": "A shorter version of the claim, in English: a telegraphic label written by the claim builder from the claim's text alone, and checked to say nothing the claim doesn't support. Null when none passed its check.",
+            "sharing": "public"
           },
           {
             "name": "inferred_at",
@@ -437,7 +631,8 @@
             "constraints": {
               "required": true
             },
-            "description": "When the claim was inferred (UTC)."
+            "description": "When the claim was inferred, in UTC.",
+            "sharing": "public"
           },
           {
             "name": "inference_tool",
@@ -445,7 +640,8 @@
             "constraints": {
               "required": true
             },
-            "description": "Name of the claim inference tool."
+            "description": "Name of the claim inference tool.",
+            "sharing": "public"
           },
           {
             "name": "inference_version",
@@ -453,17 +649,39 @@
             "constraints": {
               "required": true
             },
-            "description": "Version of the claim inference tool."
+            "description": "Version of the claim inference tool.",
+            "sharing": "public"
           },
           {
             "name": "start_date",
             "type": "date",
-            "description": "First day of the period over which the actor made the claim."
+            "description": "First day of the period over which the actor made the claim; snapshot.claim_inference says how it was determined.",
+            "sharing": "public"
           },
           {
             "name": "end_date",
             "type": "date",
-            "description": "Last day of the period over which the actor made the claim."
+            "description": "Last day of that period.",
+            "sharing": "public"
+          },
+          {
+            "name": "articulation",
+            "type": "string",
+            "constraints": {
+              "enum": [
+                "explicit",
+                "connected",
+                "unarticulable"
+              ]
+            },
+            "description": "How the claim connects to the corpus's topic anchor, from Karaage's articulation of its statements. explicit: one of its statements shows its link to the anchor. connected: none does, and some have a connection (see context). unarticulable: Karaage found none for any of them. Null when its statements weren't articulated, or when unsure.",
+            "sharing": "public"
+          },
+          {
+            "name": "context",
+            "type": "string",
+            "description": "For a connected claim, one or two sentences on how it connects to the topic anchor, written by the claim builder from Karaage's connections only, never from the statements, and distanced from their wording. Null otherwise.",
+            "sharing": "public"
           }
         ],
         "primaryKey": [
@@ -492,7 +710,8 @@
       "mediatype": "text/csv",
       "encoding": "utf-8",
       "title": "Claim map",
-      "description": "Where each inferred claim sits on a semantic map, and its cluster, from docs-to-map. The corpus attribute docs_to_map records the tool's version and settings.",
+      "description": "Where each inferred claim sits on a semantic map, and its cluster, from docs-to-map. The revision that wrote it (snapshot.revisions) records the tool's version and settings.",
+      "sharing": "public",
       "schema": {
         "fields": [
           {
