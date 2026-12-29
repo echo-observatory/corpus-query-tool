@@ -98,13 +98,13 @@ export function HomePage({ release: { engine, manifest } }: { release: Release }
             <div className="home-claims" {...scroll}>
               <ol className="list-unstyled m-0">
                 {claims.map((claim) => (
-                  <ClaimItem key={claim.id} claim={claim} />
+                  <ClaimItem key={claim.id} claim={claim} fields={engine.fields} />
                 ))}
               </ol>
               {/* Only there for the loop */}
               <ol className="list-unstyled m-0" aria-hidden="true">
                 {claims.map((claim) => (
-                  <ClaimItem key={claim.id} claim={claim} />
+                  <ClaimItem key={claim.id} claim={claim} fields={engine.fields} />
                 ))}
               </ol>
             </div>

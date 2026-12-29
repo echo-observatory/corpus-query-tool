@@ -1,21 +1,24 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { PiArrowCounterClockwise, PiBracketsCurly, PiFunnel, PiTrash } from "react-icons/pi";
+import { PiArrowCounterClockwise, PiBracketsCurly, PiFunnel, PiInfo, PiTrash } from "react-icons/pi";
 
 import type { ReleaseEngine } from "@corpus-query-tool/engine";
 import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
 import { changedParams, countFilters } from "../../lib/input/filters";
 import type { OnHighlight } from "../../lib/input/highlight";
+import { getFieldLabel } from "../../lib/output/fields";
 import { ClearableInput } from "../widgets/ClearableInput";
 import { ModalLink } from "../widgets/ModalLink";
 import { ActorSelect } from "./ActorSelect";
 import { ClusterSelect } from "./ClusterSelect";
+import { FieldSelect } from "./FieldSelect";
 import { SearchSyntax } from "./SearchSyntax";
 import { ZoneField } from "./ZoneField";
 
 // The params that the form edits as plain text fields.
 const TEXT_FIELDS = ["q", "from", "to"];
-// The params that the form edits as lists, one field per value
+// The params that the form edits as lists, one field per value, besides the
+// filters of the corpus's own fields
 const LIST_FIELDS = ["actor", "zone", "cluster"];
 
 // The value of a param, as a text field shows it.
@@ -27,7 +30,7 @@ function fieldValue(query: Query, name: string): string {
 
 // The params of the query, with the values of the form. The others stay: those
 // of the tool, that its result sets, such as the sort or the viewport.
-function readParams(form: HTMLFormElement, query: Query): Query["params"] {
+function readParams(form: HTMLFormElement, query: Query, lists: string[]): Query["params"] {
   const data = new FormData(form);
   const params: Query["params"] = { ...query.params };
   for (const name of TEXT_FIELDS) {
@@ -39,7 +42,7 @@ function readParams(form: HTMLFormElement, query: Query): Query["params"] {
     }
   }
   // react-select sends an empty value when nothing is selected.
-  for (const name of LIST_FIELDS) {
+  for (const name of lists) {
     const values = data.getAll(name).filter((value) => value !== "");
     if (values.length > 0) {
       params[name] = values.map(String);
@@ -86,15 +89,19 @@ export function QueryForm({
   );
   const hasDates = "from" in properties;
 
+  // The corpus's own fields with categories each have a filter.
+  const fieldFilters = useMemo(() => engine.fields.filter(({ use }) => use === "filter"), [engine]);
+  const lists = useMemo(() => [...LIST_FIELDS, ...fieldFilters.map(({ param }) => param)], [fieldFilters]);
+
   // Clearing empties the fields, without applying: the fields show this query
   // instead, until the query changes.
   const [clearedFor, setClearedFor] = useState<Query | null>(null);
   const shown = useMemo(() => {
     if (clearedFor !== query) return query;
     const params: Query["params"] = { ...query.params };
-    for (const name of [...TEXT_FIELDS, ...LIST_FIELDS]) delete params[name];
+    for (const name of [...TEXT_FIELDS, ...lists]) delete params[name];
     return { tool: query.tool, params };
-  }, [clearedFor, query]);
+  }, [clearedFor, query, lists]);
   const zones = shown.params.zone;
 
   const form = useRef<HTMLFormElement>(null);
@@ -110,14 +117,14 @@ export function QueryForm({
 
   useEffect(() => {
     if (!form.current) return;
-    const params = readParams(form.current, query);
+    const params = readParams(form.current, query, lists);
     setChanged(changedParams(params, query.params, defaults));
-    setFilled(countFilters({ tool: query.tool, params }) > 0);
-  }, [edits, resets, shown, query, defaults]);
+    setFilled(countFilters(engine.filters, { tool: query.tool, params }) > 0);
+  }, [edits, resets, shown, query, defaults, lists, engine]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const params = readParams(event.currentTarget, query);
+    const params = readParams(event.currentTarget, query, lists);
     // New filters show their first page.
     delete params.offset;
     window.location.hash = encodeLink({ query: { tool: query.tool, params } });
@@ -178,6 +185,23 @@ export function QueryForm({
             onChange={onEdit}
           />
         </div>
+
+        {fieldFilters.map((field) => (
+          <div key={field.param}>
+            <div className="form-label d-flex align-items-baseline justify-content-between">
+              <label htmlFor={`filter-${field.param}`}>
+                {getFieldLabel(field.param)}
+                <NotApplied changed={isChanged(field.param)} />
+              </label>
+              <span className="small">
+                <ModalLink icon={<PiInfo />} label="About" title={getFieldLabel(field.param)}>
+                  <p className="mb-0">{field.description}</p>
+                </ModalLink>
+              </span>
+            </div>
+            <FieldSelect engine={engine} field={field} query={shown} onChange={onEdit} />
+          </div>
+        ))}
 
         {/* Only agents set zones: the form can only remove them. */}
         <div>

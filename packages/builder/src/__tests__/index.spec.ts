@@ -11,7 +11,7 @@ import { version as engineApiVersion } from "@corpus-query-tool/engine-api/packa
 import { type BuildOptions, buildRelease } from "../index";
 
 // A public field, as a bundle of specification 2.1 labels it.
-function field(name: string, type = "string", extra: Record<string, string> = {}) {
+function field(name: string, type = "string", extra: Record<string, unknown> = {}) {
   return { name, type, description: `The ${name}.`, sharing: "public", ...extra };
 }
 
@@ -60,7 +60,16 @@ function snapshotFiles(
           fields: [field("id"), field("actor_id"), field("text"), field("inferred_at"), field("score", "number")],
         },
       },
-      { name: "inferred_actors", schema: { fields: [field("id"), field("canonical_name"), field("kind")] } },
+      {
+        name: "inferred_actors",
+        schema: {
+          fields: [
+            field("id"),
+            field("canonical_name"),
+            field("kind", "string", { constraints: { enum: ["person", "organisation"] } }),
+          ],
+        },
+      },
       {
         name: "claim_map",
         sharing: "public",
@@ -145,8 +154,8 @@ E2,D2,parent,,100
 // Two lone points: no frontiers, and a density of 1. The blur is smaller at each level.
 const ZONE_SHAPES = [5.3, 3.748, 2.65, 1.874, 1.325].map((bandwidth) => ({ bandwidth, maxDensity: 1, frontiers: [] }));
 
-function releaseField(name: string, source: string, purpose = "analysis", type = "string") {
-  return { name, source, type, description: `The ${source.split(".")[1]}.`, purpose };
+function releaseField(name: string, source: string, purpose = "analysis", type = "string", more = {}) {
+  return { name, source, type, description: `The ${source.split(".")[1]}.`, purpose, ...more };
 }
 
 const EXPECTED_CORPUS = {
@@ -166,7 +175,9 @@ const EXPECTED_CORPUS = {
     actors: [
       releaseField("id", "inferred_actors.id", "method"),
       releaseField("name", "inferred_actors.canonical_name"),
-      releaseField("kind", "inferred_actors.kind"),
+      releaseField("kind", "inferred_actors.kind", "analysis", "string", {
+        constraints: { enum: ["person", "organisation"] },
+      }),
     ],
     map: [
       releaseField("id", "claim_map.claim_id", "method"),
@@ -454,6 +465,46 @@ describe("buildRelease, purposes", () => {
   it("refuses a field named after a release column", async () => {
     const files = snapshotFiles((d) => claimFields(d).push(field("from")));
     await expect(buildError(files)).rejects.toThrow('"inferred_claims.from" has the name of a release column');
+  });
+});
+
+describe("buildRelease, fields for the tools", () => {
+  it("keeps the constraints that say how to use a field, and only those", async () => {
+    const constraints = { enum: ["a", "b"], required: true, minimum: 0, maximum: 1, pattern: "^[ab]$" };
+    const files = snapshotFiles((d) => claimFields(d).push(field("grade", "string", { constraints })));
+    const { release } = await build(files);
+    const grade = JSON.parse(release["corpus.json"]).fields.claims.find(
+      ({ name }: { name: string }) => name === "grade",
+    );
+    expect(grade.constraints).toEqual({ enum: ["a", "b"], required: true, minimum: 0, maximum: 1 });
+  });
+
+  it("refuses a field named after a param of the tools", async () => {
+    const files = snapshotFiles((d) => claimFields(d).push(field("limit")));
+    await expect(buildError(files)).rejects.toThrow(
+      'The field "inferred_claims.limit" would be the param "limit", which the tools already have.',
+    );
+  });
+
+  it("refuses a field of claims named like the filter of a field of actors", async () => {
+    const files = snapshotFiles((d) => {
+      claimFields(d).push(field("actor_role"));
+      d.resources[1].schema.fields.push(field("role"));
+    });
+    await expect(buildError(files)).rejects.toThrow('would both be the param "actor_role"');
+  });
+
+  it("refuses a field with categories that has the value of claims without one", async () => {
+    const files = snapshotFiles((d) =>
+      claimFields(d).push(field("stance", "string", { constraints: { enum: ["for", "none"] } })),
+    );
+    await expect(buildError(files)).rejects.toThrow('"inferred_claims.stance" has the value "none"');
+  });
+
+  it("ignores the names of fields that it leaves out", async () => {
+    const files = snapshotFiles((d) => claimFields(d).push(field("limit", "string", { purpose: "method" })));
+    const { release } = await build(files);
+    expect(header(release["claims.csv"])).toBe("id,actor,text,from,to,score");
   });
 });
 

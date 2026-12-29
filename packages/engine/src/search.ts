@@ -3,15 +3,13 @@ import { z } from "zod";
 
 /**
  * The fields of a claim that the full-text search looks into, lowercased and
- * without accents. A term without a field looks into all of them.
+ * without accents: its text, the name of its actor, and the corpus's own
+ * text fields, by their param names. Empty for null.
  */
-export interface SearchRow {
-  text: string;
-  // The name of the actor
-  actor: string;
-}
+export type SearchRow = { text: string; actor: string } & Record<string, string>;
 
-const FIELDS = ["text", "actor"];
+// The fields that a term without a field looks into.
+const DEFAULT_FIELDS = ["text", "actor"];
 
 function removeAccents(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "");
@@ -53,7 +51,7 @@ function foldBound(bound: string | number): string | number {
   return typeof bound === "string" ? bound.toLowerCase() : bound;
 }
 
-function foldTag(tag: TagToken): TagToken {
+function foldTag(tag: TagToken, fields: string[]): TagToken {
   // Fields are texts: the other operators compare numbers.
   if (tag.operator && tag.operator.operator !== ":") {
     throw new Error(`Unsupported operator "${tag.operator.operator}", fields only take ":"`);
@@ -61,45 +59,87 @@ function foldTag(tag: TagToken): TagToken {
   let field = tag.field;
   if (field.type === "Field") {
     const name = field.name.toLowerCase();
-    if (!FIELDS.includes(name)) throw new Error(`Unknown field "${field.name}", fields are ${FIELDS.join(", ")}`);
+    if (!fields.includes(name)) throw new Error(`Unknown field "${field.name}", fields are ${fields.join(", ")}`);
     field = { ...field, name, path: [name] };
   }
   return { ...tag, field, expression: foldExpression(tag.expression) };
 }
 
-function foldQuery(query: LiqeQuery): LiqeQuery {
+function foldQuery(query: LiqeQuery, fields: string[]): LiqeQuery {
   switch (query.type) {
     case "LogicalExpression":
-      return { ...query, left: foldQuery(query.left), right: foldQuery(query.right) };
+      return { ...query, left: foldQuery(query.left, fields), right: foldQuery(query.right, fields) };
     case "UnaryOperator":
-      return { ...query, operand: foldQuery(query.operand) };
+      return { ...query, operand: foldQuery(query.operand, fields) };
     case "ParenthesizedExpression":
-      return { ...query, expression: foldQuery(query.expression) };
+      return { ...query, expression: foldQuery(query.expression, fields) };
     case "Tag":
-      return foldTag(query);
+      return foldTag(query, fields);
     case "EmptyExpression":
       return query;
   }
 }
 
-// Throws on invalid queries.
-function readQuery(query: string): LiqeQuery {
-  return foldQuery(parse(removeAccents(query)));
+// Throws on invalid queries. Fields are those of the corpus, defaults first.
+function readQuery(query: string, fields: string[]): LiqeQuery {
+  return foldQuery(parse(removeAccents(query)), fields);
+}
+
+// Where the query does not say: the nodes built below are not in its text.
+const NOWHERE = { start: 0, end: 0 };
+
+/**
+ * Makes terms without a field look into the default fields only: liqe would
+ * look into all fields of the rows, the corpus's own too.
+ */
+function scopeTerms(query: LiqeQuery): LiqeQuery {
+  switch (query.type) {
+    case "LogicalExpression":
+      return { ...query, left: scopeTerms(query.left), right: scopeTerms(query.right) };
+    case "UnaryOperator":
+      return { ...query, operand: scopeTerms(query.operand) };
+    case "ParenthesizedExpression":
+      return { ...query, expression: scopeTerms(query.expression) };
+    case "Tag": {
+      if (query.field.type !== "ImplicitField") return query;
+      const tags = DEFAULT_FIELDS.map((name): TagToken => ({
+        ...query,
+        field: { type: "Field", name, path: [name], quoted: false, location: NOWHERE },
+        operator: { type: "ComparisonOperator", operator: ":", location: NOWHERE },
+      }));
+      const [first, ...others] = tags;
+      const either = others.reduce<LiqeQuery>(
+        (left, right) => ({
+          type: "LogicalExpression",
+          operator: { type: "BooleanOperator", operator: "OR", location: NOWHERE },
+          left,
+          right,
+          location: NOWHERE,
+        }),
+        first,
+      );
+      return { type: "ParenthesizedExpression", expression: either, location: NOWHERE };
+    }
+    case "EmptyExpression":
+      return query;
+  }
 }
 
 /**
- * A full-text search query, in the liqe syntax. Gives it trimmed, lowercased
- * and without accents, or undefined if it is empty, so that defineTool leaves
- * it out of the canonical query.
+ * A full-text search query, in the liqe syntax, over the default fields and
+ * the given ones. Gives it trimmed, lowercased and without accents, or
+ * undefined if it is empty, so that defineTool leaves it out of the canonical
+ * query.
  */
-export function searchQuery() {
+export function searchQuery(fields: string[] = []) {
+  const all = [...DEFAULT_FIELDS, ...fields];
   return z
     .string()
     .trim()
     .transform((query, context) => {
       if (query === "") return undefined;
       try {
-        return serialize(readQuery(query));
+        return serialize(readQuery(query, all));
       } catch (error) {
         const reason = (error as Error).message.replace(/\.$/, "");
         // Punctuation out of quotes is the most common cause of syntax errors.
@@ -112,8 +152,8 @@ export function searchQuery() {
 }
 
 /**
- * The rows that match a query, as given by searchQuery.
+ * The rows that match a query, as given by searchQuery with the same fields.
  */
-export function searchRows(rows: SearchRow[], query: string): Set<SearchRow> {
-  return new Set(filter(readQuery(query), rows));
+export function searchRows(rows: SearchRow[], query: string, fields: string[] = []): Set<SearchRow> {
+  return new Set(filter(scopeTerms(readQuery(query, [...DEFAULT_FIELDS, ...fields])), rows));
 }

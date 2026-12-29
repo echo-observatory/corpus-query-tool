@@ -1,13 +1,13 @@
-import { FILTER_NAMES } from "@corpus-query-tool/engine";
 import type { Query } from "@corpus-query-tool/engine-api";
 
 /**
- * The common filters of a query, but the one named by except: a filter input
- * ranks its options by the claims that the other filters select.
+ * The common filters of a query, of the given names (those of the engine), but
+ * the one named by except: a filter input ranks its options by the claims that
+ * the other filters select.
  */
-export function getFilters(query: Query | null, except?: string): Query["params"] {
+export function getFilters(names: string[], query: Query | null, except?: string): Query["params"] {
   const params: Query["params"] = {};
-  for (const name of FILTER_NAMES) {
+  for (const name of names) {
     const value = query?.params[name];
     if (name !== except && value !== undefined) params[name] = value;
   }
@@ -21,10 +21,10 @@ function isSet(value: Query["params"][string] | undefined): boolean {
 }
 
 /**
- * The number of filters that a query sets.
+ * The number of filters, of the given names, that a query sets.
  */
-export function countFilters(query: Query): number {
-  return Object.values(getFilters(query)).filter(isSet).length;
+export function countFilters(names: string[], query: Query): number {
+  return Object.values(getFilters(names, query)).filter(isSet).length;
 }
 
 // A value as text, or null if it is empty or set to its default: the same

@@ -50,7 +50,7 @@ export function ActorSelect({
   }));
 
   // The actors of the claims that the other filters select come first.
-  const selectionParams = getFilters(query, "actor");
+  const selectionParams = getFilters(engine.filters, query, "actor");
 
   async function loadOptions(input: string): Promise<ActorOption[]> {
     const [selected, all] = await Promise.all([

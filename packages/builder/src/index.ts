@@ -1,6 +1,8 @@
 import { copyFile, cp, mkdir, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { checkFields, listFields } from "@corpus-query-tool/engine";
+
 import { type Descriptor, readDescriptor, resourceOf } from "./descriptor";
 import { attributePurposeOf, attributeSharingOf } from "./labels";
 import { writeManifest } from "./manifest";
@@ -159,6 +161,10 @@ async function writeRelease(
   const actors = selectColumns(resourceOf(descriptor, "inferred_actors"), ACTORS, allFields);
   const map = selectColumns(resourceOf(descriptor, "claim_map"), MAP, allFields);
   logLeftOut([claims, actors], log);
+  // The tools name filters after fields: the engine would refuse names that
+  // clash, so the builder does first.
+  const clash = checkFields(listFields({ claims: claims.fields, actors: actors.fields }));
+  if (clash) throw new Error(clash);
 
   const corpus = {
     name: descriptor.name,

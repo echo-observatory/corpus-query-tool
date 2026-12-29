@@ -3,7 +3,7 @@ import { CsvStringifyStream } from "@std/csv/stringify-stream";
 import { createWriteStream } from "node:fs";
 import { Writable } from "node:stream";
 
-import type { Purpose, Resource } from "./descriptor";
+import type { Field, Purpose, Resource } from "./descriptor";
 import { purposeOf, sharingOf } from "./labels";
 import type { Snapshot, SnapshotFile } from "./snapshot";
 
@@ -19,6 +19,17 @@ export interface ReleaseField {
   type: string;
   description: string;
   purpose: Purpose;
+  // Those that tell the engine how to use the field, as the snapshot
+  // declares them
+  constraints?: { enum?: unknown[]; required?: boolean; minimum?: number; maximum?: number };
+}
+
+// The constraints that the release keeps.
+const CONSTRAINTS = ["enum", "required", "minimum", "maximum"];
+
+function constraintsOf({ constraints = {} }: Field): ReleaseField["constraints"] {
+  const kept = Object.fromEntries(Object.entries(constraints).filter(([name]) => CONSTRAINTS.includes(name)));
+  return Object.keys(kept).length > 0 ? kept : undefined;
 }
 
 export interface TableSpec {
@@ -74,7 +85,15 @@ export function selectColumns(resource: Resource, spec: TableSpec, allFields: bo
       selection.method.push(source);
       return null;
     }
-    selection.fields.push({ name: to, source, type: field.type, description: field.description, purpose });
+    const constraints = constraintsOf(field);
+    selection.fields.push({
+      name: to,
+      source,
+      type: field.type,
+      description: field.description,
+      purpose,
+      ...(constraints && { constraints }),
+    });
     return from;
   };
 

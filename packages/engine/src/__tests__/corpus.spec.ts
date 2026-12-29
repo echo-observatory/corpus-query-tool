@@ -12,17 +12,19 @@ describe("loadCorpus", () => {
     expect(corpus.claims).toEqual([
       {
         id: "claim-1",
-        actor: { id: "actor-1", name: "Alice", kind: "person" },
+        actor: { id: "actor-1", name: "Alice", kind: "person", fields: {} },
         text: "First.",
         from: "2020-01-01",
         to: "2020-01-10",
+        fields: {},
       },
       {
         id: "claim-2",
-        actor: { id: "actor-2", name: "Acme", kind: null },
+        actor: { id: "actor-2", name: "Acme", kind: null, fields: {} },
         text: "Second.",
         from: null,
         to: null,
+        fields: {},
       },
     ]);
   });
@@ -51,8 +53,8 @@ describe("loadCorpus", () => {
 
   it("fails on a claim with an unknown actor", async () => {
     const claims = "id,actor,text,from,to\nclaim-1,nobody,Text.,,\n";
-    await expect(loadCorpus(hostOf({ "data/actors.csv": ACTORS, "data/claims.csv": claims }))).rejects.toThrow(
-      'Claim "claim-1" has an unknown actor "nobody".',
-    );
+    await expect(
+      loadCorpus(hostOf({ ...MAP_FILES, "data/actors.csv": ACTORS, "data/claims.csv": claims })),
+    ).rejects.toThrow('Claim "claim-1" has an unknown actor "nobody".');
   });
 });

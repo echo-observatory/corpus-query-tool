@@ -10,8 +10,8 @@ import { listTools } from "../../tools";
 import { Modal } from "../widgets/Modal";
 
 // Switching tools keeps the common filters, and resets the params of the tool.
-function switchTool(query: Query | null, tool: string): Query {
-  return { tool, params: getFilters(query) };
+function switchTool(filters: string[], query: Query | null, tool: string): Query {
+  return { tool, params: getFilters(filters, query) };
 }
 
 // The home page has no query.
@@ -56,7 +56,7 @@ export function ToolNav({
             className={`nav-link${name === current?.name ? " active" : ""}`}
             aria-current={name === current?.name ? "page" : undefined}
             title={summary}
-            href={encodeLink({ query: switchTool(query, name) })}
+            href={encodeLink({ query: switchTool(engine.filters, query, name) })}
           >
             {title}
           </a>
@@ -96,7 +96,7 @@ export function ToolNav({
               key={name}
               className={`list-group-item list-group-item-action${name === current?.name ? " active" : ""}`}
               aria-current={name === current?.name ? "page" : undefined}
-              href={encodeLink({ query: switchTool(query, name) })}
+              href={encodeLink({ query: switchTool(engine.filters, query, name) })}
               onClick={() => setOpen(false)}
             >
               <strong className="d-block">{title}</strong>

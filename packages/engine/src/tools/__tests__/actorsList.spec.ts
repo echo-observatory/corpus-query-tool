@@ -37,14 +37,17 @@ describe("actors_list", () => {
   it("returns the canonical query with explicit defaults, the total and the actors", async () => {
     expect(await run({})).toEqual({
       ok: true,
-      query: { tool: "actors_list", params: { actor: [], zone: [], cluster: [], offset: 0, limit: 20 } },
+      query: {
+        tool: "actors_list",
+        params: { actor: [], zone: [], cluster: [], actor_kind: [], offset: 0, limit: 20 },
+      },
       selection: IDS,
       result: {
         total: 3,
         actors: [
-          { id: "actor-1", name: "Alice", kind: "person", claims: 2 },
-          { id: "actor-2", name: "Bob Inc.", kind: "organisation", claims: 2 },
-          { id: "actor-10", name: "Alice Cooper", kind: null, claims: 1 },
+          { id: "actor-1", name: "Alice", kind: "person", fields: {}, claims: 2 },
+          { id: "actor-2", name: "Bob Inc.", kind: "organisation", fields: {}, claims: 2 },
+          { id: "actor-10", name: "Alice Cooper", kind: null, fields: {}, claims: 1 },
         ],
       },
     });

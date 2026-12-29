@@ -26,7 +26,7 @@ describe("claims_list", () => {
       ok: true,
       query: {
         tool: "claims_list",
-        params: { actor: [], zone: [], cluster: [], sort: "-date", offset: 0, limit: 20 },
+        params: { actor: [], zone: [], cluster: [], actor_kind: [], sort: "-date", offset: 0, limit: 20 },
       },
       selection: ["claim-1", "claim-2", "claim-3"],
       result: {
@@ -35,23 +35,26 @@ describe("claims_list", () => {
           {
             id: "claim-3",
             text: "Third.",
-            actor: { id: "actor-1", name: "Alice", kind: "person" },
+            actor: { id: "actor-1", name: "Alice", kind: "person", fields: {} },
             from: "2020-02-01",
             to: "2020-02-01",
+            fields: {},
           },
           {
             id: "claim-1",
             text: "First.",
-            actor: { id: "actor-1", name: "Alice", kind: "person" },
+            actor: { id: "actor-1", name: "Alice", kind: "person", fields: {} },
             from: "2020-01-01",
             to: "2020-01-10",
+            fields: {},
           },
           {
             id: "claim-2",
             text: "Second.",
-            actor: { id: "actor-1", name: "Alice", kind: "person" },
+            actor: { id: "actor-1", name: "Alice", kind: "person", fields: {} },
             from: null,
             to: null,
+            fields: {},
           },
         ],
       },
