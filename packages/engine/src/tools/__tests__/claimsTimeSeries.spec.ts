@@ -54,6 +54,7 @@ describe("claims_time_series", () => {
         actor: [],
         zone: [],
         cluster: [],
+        actor_kind: [],
         group_by: "cluster",
         top: 8,
         hide: [],

@@ -125,7 +125,7 @@ export function Root() {
     />
   );
   // On narrow pages, the filters and the claims are tabs, after the tool.
-  const filtered = countFilters(canonicalQuery ?? link.query) > 0;
+  const filtered = countFilters(engine.filters, canonicalQuery ?? link.query) > 0;
   const panelTabs = narrow && (
     <div className="panel-tabs" role="tablist" aria-label="Panel">
       <button

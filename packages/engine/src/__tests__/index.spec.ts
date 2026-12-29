@@ -12,6 +12,7 @@ const FILES = {
 describe("createEngine", () => {
   it("fails on a broken release", async () => {
     const files = {
+      ...MAP_FILES,
       "data/actors.csv": "id,name,kind\n",
       "data/claims.csv": "id,actor,text,from,to\nclaim-1,nobody,Text.,,\n",
     };

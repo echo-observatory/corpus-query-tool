@@ -6,9 +6,17 @@ describe("countFilters", () => {
   it("counts the filters that are set, and nothing else", () => {
     const query = {
       tool: "claims_map",
-      params: { q: "AI", actor: ["a", "b"], zone: [], from: "2020-01-01", viewport: "35,50,20" },
+      params: {
+        q: "AI",
+        actor: ["a", "b"],
+        zone: [],
+        from: "2020-01-01",
+        articulation: ["explicit"],
+        viewport: "35,50,20",
+      },
     };
-    expect(countFilters(query)).toBe(3);
+    expect(countFilters(["q", "actor", "zone", "from", "articulation"], query)).toBe(4);
+    expect(countFilters(["q", "actor", "zone", "from"], query)).toBe(3);
   });
 });
 

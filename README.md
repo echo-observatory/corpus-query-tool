@@ -44,6 +44,9 @@ The builder also refuses:
 
 - a 1.x snapshot: make it again with `obs-corpus-assembler`, then
   `docs-to-map`;
+- a field it keeps whose name clashes with a param of the tools, or with
+  another field's (see Outputs), and a field with categories whose values
+  include `none`;
 - a stale map: the last revision that wrote `claim_map` was computed from
   something that a later revision changed (section 4.5). Run `docs-to-map`
   again;
@@ -59,6 +62,23 @@ A release keeps the snapshot's descriptions, which the tool
 `corpus_description` gives agents: what the corpus is, how its statements,
 claims and map were made, its public corpus attributes (such as its topic
 anchor), and what each field of the results means.
+
+The tools use the fields a release keeps beyond the claims' id, actor, text
+and dates and the actors' id and name, whatever their names, by their type
+and constraints in the snapshot:
+
+- A **category**, a `string` with an `enum` or a `boolean`, is a filter of
+  all tools, named after its field (`actor_` before the name for actors,
+  such as `actor_kind`), where `none` selects claims without a value.
+  `claims_time_series` groups by it.
+- Any other **string** is searched by its name, as in `context:tax`. A term
+  without a field still only searches claims' texts and actors' names.
+- **Other types** are only returned.
+
+Claims and actors in results carry these fields, and `claims_list` picks
+them with `fields`. The GUI has a filter per category, and shows a claim's
+fields in lists. The map labels a claim with its `text_short` when it has
+one. With `--all-fields`, method fields are used in the same way.
 
 Agents reach a release through one of two MCP servers:
 

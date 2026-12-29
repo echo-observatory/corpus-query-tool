@@ -152,7 +152,7 @@ function getOptions(
 function buildGraph({ points }: ClaimMap, claims: Map<string, Claim>): Graph {
   const graph = new Graph();
   for (const [id, { x, y, radius }] of points) {
-    graph.addNode(id, { kind: "claim", x, y, size: radius, label: getClaimLabel(claims.get(id)?.text ?? "") });
+    graph.addNode(id, { kind: "claim", x, y, size: radius, label: getClaimLabel(claims.get(id)) });
   }
   return graph;
 }

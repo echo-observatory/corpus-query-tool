@@ -13,12 +13,12 @@ export function streamOf(text: string, chunkSize = 1024): ReadableStream<Uint8Ar
   });
 }
 
-function field(name: string, source: string, purpose = "analysis") {
-  return { name, source, type: "string", description: `The ${source}.`, purpose };
+export function field(name: string, source: string, purpose = "analysis", more: Record<string, unknown> = {}) {
+  return { name, source, type: "string", description: `The ${source}.`, purpose, ...more };
 }
 
-// The description of a corpus, as the builder writes it: the release has
-// fields that no tool returns, such as score.
+// The description of a corpus, as the builder writes it, with the actor kind
+// as its only field of its own. FIELDS_DESCRIPTION has others.
 export const CORPUS_DESCRIPTION = {
   name: "test",
   title: "Test corpus",
@@ -31,9 +31,12 @@ export const CORPUS_DESCRIPTION = {
       field("id", "inferred_claims.id", "method"),
       field("actor", "inferred_claims.actor_id", "method"),
       field("text", "inferred_claims.text"),
-      field("score", "inferred_claims.score"),
     ],
-    actors: [field("id", "inferred_actors.id", "method"), field("name", "inferred_actors.canonical_name")],
+    actors: [
+      field("id", "inferred_actors.id", "method"),
+      field("name", "inferred_actors.canonical_name"),
+      field("kind", "inferred_actors.kind", "analysis", { constraints: { enum: ["person", "organisation"] } }),
+    ],
     map: [
       field("id", "claim_map.claim_id", "method"),
       field("x", "claim_map.x"),

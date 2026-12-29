@@ -8,12 +8,24 @@ import {
 } from "@corpus-query-tool/map-graph";
 
 import { parseCsv } from "./csv";
+import {
+  type CorpusField,
+  type FieldDescription,
+  type FieldValue,
+  checkFields,
+  listFields,
+  parseValue,
+} from "./fields";
 import { type SearchRow, foldText } from "./search";
+
+export type { CorpusField, FieldDescription, FieldValue } from "./fields";
 
 export interface Actor {
   id: string;
   name: string;
   kind: string | null;
+  // The corpus's own fields of actors, by column, kind aside
+  fields: Record<string, FieldValue>;
 }
 
 export interface Claim {
@@ -22,6 +34,8 @@ export interface Claim {
   text: string;
   from: string | null;
   to: string | null;
+  // The corpus's own fields of claims, by column
+  fields: Record<string, FieldValue>;
 }
 
 // A claim as drawn on the map. Not in Claim, which is what agents get.
@@ -42,16 +56,6 @@ export interface ClaimMap {
   zoneGraph: ZoneGraph;
 }
 
-// A field of the release, described for agents with the snapshot's words.
-export interface FieldDescription {
-  name: string;
-  // The snapshot field, as "resource.field": descriptions name fields so
-  source: string;
-  type: string;
-  description: string;
-  purpose: "analysis" | "method";
-}
-
 // What the corpus is and how it was made, from data/corpus.json.
 export interface CorpusDescription {
   title: string;
@@ -63,6 +67,8 @@ export interface CorpusDescription {
 
 export interface Corpus {
   description: CorpusDescription;
+  // The corpus's own fields of claims and actors
+  fields: CorpusField[];
   claims: Claim[];
   // One per claim, in the same order
   searchRows: SearchRow[];
@@ -104,17 +110,46 @@ async function loadMap(host: EngineHost): Promise<ClaimMap> {
   return { points, zoneGraph };
 }
 
+// The values of the given fields in a row, by column.
+function readFields(row: Record<string, string>, fields: CorpusField[]): Record<string, FieldValue> {
+  return Object.fromEntries(fields.map(({ name, type }) => [name, parseValue(type, row[name])]));
+}
+
+/**
+ * The value of a field of the corpus for a claim: its own, or its actor's.
+ */
+export function getFieldValue(claim: Claim, field: CorpusField): FieldValue {
+  if (field.table === "claims") return claim.fields[field.name];
+  // The actor kind is a column of every release
+  if (field.name === "kind") return claim.actor.kind;
+  return claim.actor.fields[field.name];
+}
+
 export async function loadCorpus(host: EngineHost): Promise<Corpus> {
+  const description = (await new Response(await host.readFile("data/corpus.json")).json()) as CorpusDescription;
+  const fields = listFields(description.fields);
+  const error = checkFields(fields);
+  if (error) throw new Error(error);
+  const actorFields = fields.filter(({ table, name }) => table === "actors" && name !== "kind");
+  const claimFields = fields.filter(({ table }) => table === "claims");
+
   const actors = new Map<string, Actor>();
   for (const row of await readRows(host, "data/actors.csv")) {
-    actors.set(row.id, { id: row.id, name: row.name, kind: row.kind || null });
+    actors.set(row.id, { id: row.id, name: row.name, kind: row.kind || null, fields: readFields(row, actorFields) });
   }
 
   const claims: Claim[] = [];
   for (const row of await readRows(host, "data/claims.csv")) {
     const actor = actors.get(row.actor);
     if (!actor) throw new Error(`Claim "${row.id}" has an unknown actor "${row.actor}".`);
-    claims.push({ id: row.id, actor, text: row.text, from: row.from || null, to: row.to || null });
+    claims.push({
+      id: row.id,
+      actor,
+      text: row.text,
+      from: row.from || null,
+      to: row.to || null,
+      fields: readFields(row, claimFields),
+    });
   }
 
   const map = await loadMap(host);
@@ -122,9 +157,13 @@ export async function loadCorpus(host: EngineHost): Promise<Corpus> {
     if (!map.points.has(id)) throw new Error(`Claim "${id}" is not on the map.`);
   }
 
-  const searchRows = claims.map(({ text, actor }) => ({ text: foldText(text), actor: foldText(actor.name) }));
+  const searchFields = fields.filter(({ use }) => use === "search");
+  const searchRows = claims.map((claim) => {
+    const row: SearchRow = { text: foldText(claim.text), actor: foldText(claim.actor.name) };
+    for (const field of searchFields) row[field.param] = foldText(String(getFieldValue(claim, field) ?? ""));
+    return row;
+  });
   const dated = claims.some((claim) => claim.from !== null);
-  const description = (await new Response(await host.readFile("data/corpus.json")).json()) as CorpusDescription;
 
-  return { description, claims, searchRows, map, dated };
+  return { description, fields, claims, searchRows, map, dated };
 }

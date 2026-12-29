@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { getLevelName } from "@corpus-query-tool/map-graph";
 
-import type { Claim, Corpus } from "../corpus";
+import { type Claim, type Corpus, getFieldValue } from "../corpus";
+import { NO_VALUE, filterValueOf } from "../fields";
 import { listOf } from "../filters";
 import { SCALES, type Scale, extendToBins, listBins } from "../time";
 import { compareStrings } from "./pages";
@@ -13,8 +14,6 @@ const MAX_BINS = 200;
 // The default scale is the finest with at most that many bins.
 const DEFAULT_BINS = 60;
 export const MAX_TOP = 20;
-// The value of actors without a kind
-const NO_KIND = "none";
 
 type Value = string | number;
 
@@ -124,7 +123,8 @@ function listLevels({ map }: Corpus): string[] {
  */
 function getValue(corpus: Corpus, claim: Claim, groupBy: string): Value {
   if (groupBy === "actor") return claim.actor.id;
-  if (groupBy === "actor_kind") return claim.actor.kind ?? NO_KIND;
+  const field = corpus.fields.find(({ use, param }) => use === "filter" && param === groupBy);
+  if (field) return filterValueOf(getFieldValue(claim, field));
 
   const point = corpus.map.points.get(claim.id)!;
   if (groupBy === "cluster") return point.cluster;
@@ -151,17 +151,19 @@ Returns:
 
 A claim made over several periods counts in each of them: counts can add up to more than total. The range only frames the
 counts: to select claims by date, use the from and to filters. To focus on a value, use it in the filter of the same name
-(actor, cluster or zone).`,
+(actor, cluster, a field of the corpus, or zone).`,
   datedOnly: true,
   params: (corpus) => {
-    const groups = ["actor", "actor_kind", "cluster", ...listLevels(corpus).map((level) => `zone_${level}`)];
+    const fields = corpus.fields.filter(({ use }) => use === "filter").map(({ param }) => param);
+    const groups = ["actor", "cluster", ...fields, ...listLevels(corpus).map((level) => `zone_${level}`)];
+    const fieldGroups = fields.length > 0 ? `, a field of the corpus (${fields.join(", ")})` : "";
     const [first, last] = getCorpusDates(corpus);
     return {
       group_by: z
         .enum(groups as [string, ...string[]])
         .default("cluster")
         .describe(
-          'Field to count claims by: "actor", "actor_kind", "cluster", or the zones of a level of the map, such as ' +
+          `Field to count claims by: "actor", "cluster"${fieldGroups}, or the zones of a level of the map, such as ` +
             '"zone_A" for the largest ones.',
         ),
       top: z.coerce
@@ -172,7 +174,8 @@ counts: to select claims by date, use the from and to filters. To focus on a val
         .transform((top) => Math.min(top, MAX_TOP))
         .describe(`Number of values to return, those with the most claims first, at most ${MAX_TOP}.`),
       hide: listOf(z.string()).describe(
-        `Values of the field whose counts are left out, such as cluster numbers. "${NO_KIND}" for actors without a kind.`,
+        `Values of the field whose counts are left out, such as cluster numbers. "${NO_VALUE}" for claims without a ` +
+          "value of a field of the corpus.",
       ),
       total: z
         .preprocess(parseBoolean, z.boolean())

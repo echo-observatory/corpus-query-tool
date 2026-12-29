@@ -1,4 +1,4 @@
-import type { ToolParams, ToolResult } from "@corpus-query-tool/engine";
+import type { ReleaseEngine, ToolParams, ToolResult } from "@corpus-query-tool/engine";
 import { encodeLink } from "@corpus-query-tool/engine-api";
 
 import { getFilters } from "../../lib/input/filters";
@@ -8,14 +8,16 @@ import { PageHeader } from "../../views/output/PageHeader";
  * One page of actors. Each one links to its claims, with the other filters.
  */
 export function ActorList({
+  engine,
   params,
   result,
 }: {
+  engine: ReleaseEngine;
   params: ToolParams<"actors_list">;
   result: ToolResult<"actors_list">;
 }) {
   const { total, actors } = result;
-  const filters = getFilters({ tool: "actors_list", params }, "actor");
+  const filters = getFilters(engine.filters, { tool: "actors_list", params }, "actor");
 
   return (
     <div className="h-100 d-flex flex-column">

@@ -1,5 +1,7 @@
 import { truncate } from "lodash-es";
 
+import type { Claim } from "@corpus-query-tool/engine";
+
 // The monospace font of the UI (see index.scss)
 export const LABEL_FONT = '"IBM Plex Mono", monospace';
 
@@ -15,8 +17,11 @@ export async function loadLabelFont(): Promise<void> {
 const MAX_LENGTH = 60;
 
 /**
- * Cuts the text of a claim between two words: labels are on one line.
+ * The label of a claim: its short version, which the claim builder writes for
+ * labels, or else its text. Cut between two words: labels are on one line.
  */
-export function getClaimLabel(text: string): string {
+export function getClaimLabel(claim: Claim | undefined): string {
+  const short = claim?.fields.text_short;
+  const text = typeof short === "string" ? short : (claim?.text ?? "");
   return truncate(text, { length: MAX_LENGTH, separator: " " });
 }

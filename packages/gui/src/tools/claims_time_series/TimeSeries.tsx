@@ -4,6 +4,7 @@ import { MAX_TOP, SCALES, type Scale, type ToolParams, type ToolResult, checkSca
 import { type Query, encodeLink } from "@corpus-query-tool/engine-api";
 
 import type { Release } from "../../lib/app/engine";
+import { getFieldLabel, getValueLabel as getFieldValueLabel } from "../../lib/output/fields";
 import { type Hover, type Line, TimeChart } from "./TimeChart";
 import { usePreviewResult } from "./usePreviewResult";
 
@@ -30,19 +31,24 @@ function getKey({ value }: Series): string {
 
 const TOPS = Array.from({ length: MAX_TOP }, (_, index) => index + 1);
 
+// Zones are groups of their own: other groups are fields of the corpus.
+function isZones(groupBy: string): boolean {
+  return /^zone_[A-Z]+$/.test(groupBy);
+}
+
 function getGroupLabel(groupBy: string): string {
   if (groupBy === "actor") return "Actors";
-  if (groupBy === "actor_kind") return "Actor kinds";
   if (groupBy === "cluster") return "Clusters";
   // "zone_B"
-  return `Zones, level ${groupBy.slice("zone_".length)}`;
+  if (isZones(groupBy)) return `Zones, level ${groupBy.slice("zone_".length)}`;
+  return getFieldLabel(groupBy);
 }
 
 function getValueLabel(groupBy: string, { value, name }: Series): string {
   if (name !== undefined) return name;
-  if (groupBy === "actor_kind") return value === "none" ? "No kind" : String(value);
   if (groupBy === "cluster") return value === -1 ? "No cluster" : `Cluster ${value}`;
-  return `Zone ${value}`;
+  if (isZones(groupBy)) return `Zone ${value}`;
+  return getFieldValueLabel(groupBy, String(value));
 }
 
 function formatClaims(claims: number): string {

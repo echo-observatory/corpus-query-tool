@@ -9,6 +9,7 @@ export interface Field {
   description: string;
   sharing?: string;
   purpose?: string;
+  constraints?: Record<string, unknown>;
 }
 
 export interface Resource {

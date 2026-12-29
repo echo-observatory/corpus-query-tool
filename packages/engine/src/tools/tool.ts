@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Query, ToolDefinition } from "@corpus-query-tool/engine-api";
 
 import type { Claim, Corpus } from "../corpus";
-import { DATE_FILTERS, FILTERS, type Filters, checkFilters, selectClaims } from "../filters";
+import { DATE_FILTERS, FILTERS, type Filters, checkFilters, filtersOf, selectClaims } from "../filters";
 
 export type ToolSuccess<Name extends string, Params, Result> = {
   ok: true;
@@ -62,10 +62,13 @@ export function defineTool<
   // in a corpus without dates.
   type CanonicalParams = Filters & Completed & { [K in keyof DatedParams]?: z.output<DatedParams[K]> };
 
+  // The filters of the corpus come first: those of its own fields after those
+  // of any corpus, then the params of the tool.
   function schemaOf(corpus: Corpus) {
+    const filters = filtersOf(corpus);
     const params = tool.params(corpus);
-    if (corpus.dated) return z.strictObject({ ...FILTERS, ...tool.datedParams, ...params });
-    return z.strictObject({ ...FILTERS, ...params }).omit(DATE_FILTERS);
+    if (corpus.dated) return z.strictObject({ ...filters, ...tool.datedParams, ...params });
+    return z.strictObject({ ...filters, ...params }).omit(DATE_FILTERS);
   }
 
   return {
